@@ -35,19 +35,19 @@ function createItem(token: string, projectId: number, body: Record<string, unkno
 beforeEach(async () => {
   h = await setupTestApp();
 
-  const tech = await registerUser(h.app, {
+  const tech = await registerUser(h, {
     email: "tech@bolder.local",
     password: "password123",
     name: "Tech",
     role: "tech_lead",
   });
-  const admin = await registerUser(h.app, {
+  const admin = await registerUser(h, {
     email: "admin@bolder.local",
     password: "password123",
     name: "Admin",
     role: "admin",
   });
-  const dev = await registerUser(h.app, {
+  const dev = await registerUser(h, {
     email: "dev@bolder.local",
     password: "password123",
     name: "Dev",
@@ -190,6 +190,24 @@ describe("schedule module", () => {
       (await createItem(techToken, projectA, { title: "Bad date", kind: "milestone", dueAt: -1 }))
         .status,
     ).toBe(422);
+  });
+
+  it("treats an empty patch as a no-op", async () => {
+    const created = await createItem(techToken, projectA, {
+      title: "Stable",
+      kind: "milestone",
+      dueAt: Date.now(),
+    });
+    const { item } = (await created.json()) as { item: { id: number } };
+
+    const patched = await h.app.request(`/api/schedule/${projectA}/${item.id}`, {
+      method: "PATCH",
+      headers: authHeaders(techToken),
+      body: JSON.stringify({}),
+    });
+    expect(patched.status).toBe(200);
+    const { item: unchanged } = (await patched.json()) as { item: { title: string } };
+    expect(unchanged.title).toBe("Stable");
   });
 
   it("returns 404 when an item belongs to another project", async () => {

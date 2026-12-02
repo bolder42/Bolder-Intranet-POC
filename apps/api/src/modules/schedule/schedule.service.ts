@@ -45,7 +45,7 @@ export function updateItem(
   input: UpdateScheduleItemInput,
 ) {
   requireGlobalRole(ctx, ["admin", "tech_lead"]);
-  ensureItem(projectId, itemId);
+  const existing = ensureItem(projectId, itemId);
 
   const patch: {
     title?: string;
@@ -57,6 +57,10 @@ export function updateItem(
   if (input.kind !== undefined) patch.kind = input.kind;
   if (input.dueAt !== undefined) patch.dueAt = input.dueAt;
   if (input.description !== undefined) patch.description = input.description ?? null;
+
+  // An empty patch would make drizzle throw "No values to set" (HTTP 500);
+  // treat it as a no-op that returns the unchanged item instead.
+  if (Object.keys(patch).length === 0) return existing;
 
   return scheduleRepo.update(projectId, itemId, patch);
 }
