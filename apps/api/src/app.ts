@@ -5,7 +5,7 @@ import { authRoutes } from "./modules/auth/auth.routes.js";
 import { homeRoutes } from "./modules/home/home.routes.js";
 import { invitesRoutes } from "./modules/invites/invites.routes.js";
 import { projectsRoutes } from "./modules/projects/projects.routes.js";
-import { scheduleRoutes } from "./modules/schedule/schedule.stub.js";
+import { scheduleRoutes } from "./modules/schedule/schedule.routes.js";
 import { tasksRoutes } from "./modules/tasks/tasks.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 import { wikiRoutes } from "./modules/wiki/wiki.stub.js";
