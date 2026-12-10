@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 const manage = vi.hoisted(() => vi.fn());
 vi.mock("@/app/app/invite-actions", () => ({ manageInvites: manage }));
+import { I18nProvider } from "@/lib/i18n";
 import { InvitationsWidget } from "./invitations-widget";
 
 const invite = {
@@ -82,4 +83,17 @@ it("recovers when the initial server action cannot be reached", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load");
   fireEvent.click(screen.getByRole("button", { name: "Refresh invitations" }));
   await screen.findByText("No invitations yet.");
+});
+
+it("renders the Portuguese invitation labels", async () => {
+  manage.mockResolvedValue({ invites: [] });
+  render(
+    <I18nProvider locale="pt">
+      <InvitationsWidget />
+    </I18nProvider>,
+  );
+  expect(await screen.findByText("Ainda não há convites.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Função da conta")).toBeInTheDocument();
+  expect(screen.getByLabelText("Expira em (dias)")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Gerar convite" })).toBeInTheDocument();
 });

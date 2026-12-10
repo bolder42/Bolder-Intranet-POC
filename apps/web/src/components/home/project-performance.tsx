@@ -1,12 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import type { HomePerformance } from "@bolder/shared";
+import { useI18n } from "@/lib/i18n";
 
-const STATUS = {
-  not_started: "Not started",
-  in_progress: "In progress",
-  at_risk: "At risk",
-  completed: "Completed",
-};
+const STATUS_KEYS = {
+  not_started: "home.performance.status.notStarted",
+  in_progress: "home.performance.status.inProgress",
+  at_risk: "home.performance.status.atRisk",
+  completed: "home.performance.status.completed",
+} as const;
 
 export function ProjectPerformance({
   data,
@@ -15,19 +18,21 @@ export function ProjectPerformance({
   data: HomePerformance | null;
   global: boolean;
 }) {
+  const { t, intlLocale } = useI18n();
+
   return (
     <section className="leadership-panel" aria-labelledby="performance-title">
       <h2 id="performance-title" className="widget-title">
-        Project performance
+        {t("home.performance.title")}
       </h2>
       <p className="dashboard-meta">
-        {global ? "All projects" : "Projects you participate in"} · Progress is the percentage of
-        tasks currently done. At risk means overdue tasks or a passed project deadline.
+        {global ? t("home.performance.scopeAll") : t("home.performance.scopeMine")} ·{" "}
+        {t("home.performance.description")}
       </p>
       {!data ? (
-        <p role="alert">Unable to load project performance. Reload the page to try again.</p>
+        <p role="alert">{t("home.performance.unavailable")}</p>
       ) : data.projects.length === 0 ? (
-        <p>No projects to report yet.</p>
+        <p>{t("home.performance.empty")}</p>
       ) : (
         <div className="performance-grid">
           {data.projects.map((project) => (
@@ -37,45 +42,59 @@ export function ProjectPerformance({
                   <Link href={`/app/projects/${project.id}`}>{project.name}</Link>
                 </h3>
                 <span className={`performance-status status-${project.status}`}>
-                  {STATUS[project.status]}
+                  {t(STATUS_KEYS[project.status])}
                 </span>
               </div>
               <p className="dashboard-meta">
-                Deadline:{" "}
-                {project.deadline === null
-                  ? "Not set"
-                  : new Date(project.deadline).toLocaleDateString("en", { timeZone: "UTC" })}
+                {t("home.performance.deadline", {
+                  value:
+                    project.deadline === null
+                      ? t("common.notSet")
+                      : new Date(project.deadline).toLocaleDateString(intlLocale, {
+                          timeZone: "UTC",
+                        }),
+                })}
               </p>
               <label className="performance-progress">
-                {project.progress}% complete · {project.done}/{project.total} tasks
+                {t("home.performance.progress", {
+                  percent: project.progress,
+                  done: project.done,
+                  total: project.total,
+                })}
                 <progress
                   max="100"
                   value={project.progress}
-                  aria-label={`${project.name} completion`}
+                  aria-label={t("home.performance.completionAria", { name: project.name })}
                 />
               </label>
               <div className="performance-counts">
                 <span>
-                  <strong>{project.doing}</strong> in progress
+                  <strong>{project.doing}</strong> {t("home.performance.doing")}
                 </span>
                 <span>
-                  <strong>{project.overdue}</strong> overdue
+                  <strong>{project.overdue}</strong> {t("home.performance.overdue")}
                 </span>
                 <span>
-                  <strong>{project.unassigned}</strong> unassigned open tasks
+                  <strong>{project.unassigned}</strong> {t("home.performance.unassigned")}
                 </span>
               </div>
               <details>
-                <summary>Team workload · {project.members.length} participants</summary>
+                <summary>
+                  {project.members.length === 1
+                    ? t("home.performance.teamWorkloadOne", { count: project.members.length })
+                    : t("home.performance.teamWorkloadOther", { count: project.members.length })}
+                </summary>
                 <div className="leadership-table-scroll">
                   <table className="leadership-table">
-                    <caption className="sr-only">{project.name} team workload</caption>
+                    <caption className="sr-only">
+                      {t("home.performance.teamWorkloadAria", { name: project.name })}
+                    </caption>
                     <thead>
                       <tr>
-                        <th>Participant</th>
-                        <th>Assigned</th>
-                        <th>Done</th>
-                        <th>Overdue</th>
+                        <th>{t("home.performance.participant")}</th>
+                        <th>{t("home.performance.assigned")}</th>
+                        <th>{t("home.performance.done")}</th>
+                        <th>{t("home.performance.overdueHeader")}</th>
                       </tr>
                     </thead>
                     <tbody>

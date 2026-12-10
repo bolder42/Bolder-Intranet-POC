@@ -3,8 +3,18 @@
 import { useEffect, useState, useTransition } from "react";
 import { getInviteStatus, type Invite } from "@bolder/shared";
 import { manageInvites } from "@/app/app/invite-actions";
+import { useI18n } from "@/lib/i18n";
+import { getRoleLabel } from "@/lib/utils";
+
+const STATUS_KEYS = {
+  active: "invites.status.active",
+  used: "invites.status.used",
+  revoked: "invites.status.revoked",
+  expired: "invites.status.expired",
+} as const;
 
 export function InvitationsWidget() {
+  const { t, intlLocale } = useI18n();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [role, setRole] = useState("dev");
   const [days, setDays] = useState("7");
@@ -25,7 +35,7 @@ export function InvitationsWidget() {
       })
       .catch(() => {
         if (!active) return;
-        setError("Unable to load invitations. Please try again.");
+        setError(t("invites.errors.load"));
         setLoading(false);
       });
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -33,7 +43,7 @@ export function InvitationsWidget() {
       active = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [t]);
 
   function run(operation: "list" | "create" | "revoke", id?: number) {
     setError("");
@@ -53,15 +63,11 @@ export function InvitationsWidget() {
         if (result.invite) {
           const invite = result.invite;
           setInvites((current) => [invite, ...current.filter((item) => item.id !== invite.id)]);
-          setMessage(
-            operation === "create"
-              ? "Invitation generated. Copy the code to share it."
-              : "Invitation revoked.",
-          );
+          setMessage(operation === "create" ? t("invites.created") : t("invites.revokedMessage"));
         }
         setNow(Date.now());
       } catch {
-        setError("Unable to reach the server. Please try again.");
+        setError(t("invites.errors.connection"));
       }
     });
   }
@@ -70,9 +76,9 @@ export function InvitationsWidget() {
     try {
       await navigator.clipboard.writeText(code);
       setError("");
-      setMessage("Invitation code copied.");
+      setMessage(t("invites.copied"));
     } catch {
-      setError("Could not copy. Select the code and copy it manually.");
+      setError(t("invites.copyError"));
     }
   }
 
@@ -81,15 +87,13 @@ export function InvitationsWidget() {
       <div className="leadership-heading">
         <div>
           <h2 id="invites-title" className="widget-title">
-            Invitations
+            {t("invites.title")}
           </h2>
-          <p className="dashboard-meta">
-            Share a single-use code and the registration address with a new teammate.
-          </p>
-          <a href="/auth/register">Open registration</a>
+          <p className="dashboard-meta">{t("invites.shareHint")}</p>
+          <a href="/auth/register">{t("invites.openRegistration")}</a>
         </div>
         <button type="button" disabled={loading || pending} onClick={() => run("list")}>
-          Refresh invitations
+          {t("invites.refresh")}
         </button>
       </div>
       <form
@@ -100,15 +104,15 @@ export function InvitationsWidget() {
         }}
       >
         <label>
-          Account role
+          {t("invites.accountRole")}
           <select value={role} onChange={(event) => setRole(event.target.value)}>
-            <option value="dev">Dev</option>
-            <option value="tech_lead">Tech Lead</option>
-            <option value="admin">Admin</option>
+            <option value="dev">{t("roles.dev")}</option>
+            <option value="tech_lead">{t("roles.techLead")}</option>
+            <option value="admin">{t("roles.admin")}</option>
           </select>
         </label>
         <label>
-          Expires in (days)
+          {t("invites.expiresInDays")}
           <input
             type="number"
             min="1"
@@ -119,7 +123,7 @@ export function InvitationsWidget() {
           />
         </label>
         <button type="submit" disabled={loading || pending}>
-          Generate invitation
+          {t("invites.generate")}
         </button>
       </form>
       {message && <p role="status">{message}</p>}
@@ -129,21 +133,21 @@ export function InvitationsWidget() {
         </p>
       )}
       {loading ? (
-        <p role="status">Loading invitations…</p>
+        <p role="status">{t("invites.loading")}</p>
       ) : !error && invites.length === 0 ? (
-        <p className="dashboard-meta">No invitations yet.</p>
+        <p className="dashboard-meta">{t("invites.empty")}</p>
       ) : null}
       {invites.length > 0 && (
         <div className="leadership-table-scroll">
           <table className="leadership-table">
-            <caption className="sr-only">Generated invitation codes</caption>
+            <caption className="sr-only">{t("invites.caption")}</caption>
             <thead>
               <tr>
-                <th>Code</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Expires</th>
-                <th>Actions</th>
+                <th>{t("invites.code")}</th>
+                <th>{t("invites.role")}</th>
+                <th>{t("invites.status")}</th>
+                <th>{t("invites.expires")}</th>
+                <th>{t("invites.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -154,32 +158,26 @@ export function InvitationsWidget() {
                     <td>
                       <code>{invite.code}</code>
                     </td>
-                    <td>
-                      {invite.role === "tech_lead"
-                        ? "Tech Lead"
-                        : invite.role === "admin"
-                          ? "Admin"
-                          : "Dev"}
-                    </td>
-                    <td>{status}</td>
-                    <td>{new Date(invite.expiresAt).toLocaleString()}</td>
+                    <td>{getRoleLabel(invite.role, t)}</td>
+                    <td>{t(STATUS_KEYS[status])}</td>
+                    <td>{new Date(invite.expiresAt).toLocaleString(intlLocale)}</td>
                     <td>
                       {status === "active" && (
                         <div className="invite-actions">
                           <button
                             type="button"
                             onClick={() => copy(invite.code)}
-                            aria-label={`Copy ${invite.code}`}
+                            aria-label={t("invites.copyAria", { code: invite.code })}
                           >
-                            Copy code
+                            {t("invites.copy")}
                           </button>
                           <button
                             type="button"
                             disabled={pending}
                             onClick={() => run("revoke", invite.id)}
-                            aria-label={`Revoke ${invite.code}`}
+                            aria-label={t("invites.revokeAria", { code: invite.code })}
                           >
-                            Revoke
+                            {t("invites.revoke")}
                           </button>
                         </div>
                       )}

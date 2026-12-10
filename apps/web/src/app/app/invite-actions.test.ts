@@ -83,3 +83,10 @@ it("reports API failures without claiming success", async () => {
   mocks.list.mockRejectedValue(new Error("offline"));
   expect(await manageInvites("list")).toHaveProperty("error");
 });
+it("returns localized errors for a Portuguese admin", async () => {
+  mocks.auth.mockResolvedValue({ user: { role: "admin", locale: "pt" } });
+  mocks.create.mockResolvedValue({ ok: false });
+  expect(await manageInvites("create", { role: "dev", expiresInDays: 7 })).toEqual({
+    error: "Não foi possível gerar um convite. Tente novamente.",
+  });
+});

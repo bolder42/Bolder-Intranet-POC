@@ -75,12 +75,7 @@ export function Sidebar({ user }: SidebarProps) {
     <aside className="sidebar" aria-label={t("shell.appNavigation")}>
       <WorkspaceCard user={user} />
 
-      <SidebarRow
-        href="/app"
-        icon={<DashboardGridIcon />}
-        label={t("shell.dashboard")}
-        active
-      />
+      <SidebarRow href="/app" icon={<DashboardGridIcon />} label={t("shell.dashboard")} active />
 
       <SidebarSection
         title={t("shell.projects")}
@@ -89,11 +84,7 @@ export function Sidebar({ user }: SidebarProps) {
       >
         {/* Placeholder project rows — the POC has a Projects module, but the
             sidebar does not fetch it to keep the component synchronous. */}
-        <SidebarRow
-          href="/app/projects"
-          icon={<FolderIcon />}
-          label={t("shell.allProjects")}
-        />
+        <SidebarRow href="/app/projects" icon={<FolderIcon />} label={t("shell.allProjects")} />
         <SidebarRow
           href="/app/projects/1/tasks"
           icon={<FileTextIcon />}

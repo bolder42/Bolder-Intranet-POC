@@ -3,6 +3,7 @@
 import { CreateInviteSchema, InviteListSchema, InviteSchema, type Invite } from "@bolder/shared";
 import { auth } from "@/auth";
 import { api, getAuthHeaders } from "@/lib/api";
+import { createTranslator } from "@/lib/i18n/translate";
 
 type InviteResult = { invites?: Invite[]; invite?: Invite; error?: string };
 
@@ -12,33 +13,33 @@ export async function manageInvites(
   input?: { role?: string; expiresInDays?: number; id?: number },
 ): Promise<InviteResult> {
   const session = await auth();
-  if (session?.user?.role !== "admin") return { error: "Only admins can manage invitations." };
+  const t = createTranslator(session?.user.locale ?? "en");
+  if (session?.user?.role !== "admin") return { error: t("invites.errors.adminOnly") };
   try {
     const headers = await getAuthHeaders();
     if (operation === "list") {
       const response = await api.api.invites.$get({}, { headers, init: { cache: "no-store" } });
-      if (!response.ok) return { error: "Unable to load invitations. Please try again." };
+      if (!response.ok) return { error: t("invites.errors.load") };
       return InviteListSchema.parse(await response.json());
     }
     if (operation === "create") {
       const parsed = CreateInviteSchema.safeParse(input);
-      if (!parsed.success) return { error: "Choose a role and an expiry between 1 and 365 days." };
+      if (!parsed.success) return { error: t("invites.errors.invalid") };
       const response = await api.api.invites.$post({ json: parsed.data }, { headers });
-      if (!response.ok) return { error: "Unable to generate an invitation. Please try again." };
+      if (!response.ok) return { error: t("invites.errors.create") };
       const result = await response.json();
       return { invite: InviteSchema.parse(result.invite) };
     }
     if (operation !== "revoke" || !Number.isSafeInteger(input?.id) || (input?.id ?? 0) <= 0)
-      return { error: "Invalid invitation." };
+      return { error: t("invites.errors.invalidInvite") };
     const response = await api.api.invites[":id"].revoke.$post(
       { param: { id: String(input?.id) } },
       { headers },
     );
-    if (!response.ok)
-      return { error: "Unable to revoke this invitation. It may already have been used." };
+    if (!response.ok) return { error: t("invites.errors.revoke") };
     const result = await response.json();
     return { invite: InviteSchema.parse(result.invite) };
   } catch {
-    return { error: "Unable to reach the API. Please try again." };
+    return { error: t("invites.errors.api") };
   }
 }

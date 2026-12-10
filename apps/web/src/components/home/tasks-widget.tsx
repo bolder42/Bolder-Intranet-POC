@@ -15,7 +15,8 @@ type Tab = (typeof TABS)[number]["id"];
 
 interface PlaceholderTask {
   id: number;
-  nameKey: "home.placeholder.review" | "home.placeholder.updateWiki" | "home.placeholder.syncDesign";
+  nameKey:
+    "home.placeholder.review" | "home.placeholder.updateWiki" | "home.placeholder.syncDesign";
   dueDateKey: "home.placeholder.today" | "home.placeholder.tomorrow" | "home.placeholder.oct12";
   done: boolean;
 }
@@ -99,14 +100,10 @@ export function TasksWidget({ totalCount }: TasksWidgetProps) {
                   )
                 }
                 aria-label={
-                  task.done
-                    ? t("home.markAsNotDone", { name })
-                    : t("home.markAsDone", { name })
+                  task.done ? t("home.markAsNotDone", { name }) : t("home.markAsDone", { name })
                 }
               />
-              <span style={{ textDecoration: task.done ? "line-through" : undefined }}>
-                {name}
-              </span>
+              <span style={{ textDecoration: task.done ? "line-through" : undefined }}>{name}</span>
               <span className="widget-row-date">{t(task.dueDateKey)}</span>
             </div>
           );
