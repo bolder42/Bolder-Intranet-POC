@@ -90,6 +90,7 @@ beforeAll(() => {
     email: row.email,
     name: row.name,
     role: row.role,
+    locale: row.locale,
   });
 
   admin = toSession(adminRow);

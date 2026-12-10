@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Button } from "@bolder/ui";
 import { deleteProjectAction } from "@/app/app/projects/actions";
+import { useI18n } from "@/lib/i18n";
 
 export function DeleteProject({
   projectId,
@@ -11,26 +12,24 @@ export function DeleteProject({
   projectId: number;
   projectName: string;
 }) {
+  const { t } = useI18n();
   const [confirming, setConfirming] = useState(false);
   const [error, action, pending] = useActionState(deleteProjectAction, "");
   return (
-    <section aria-label="Delete project" style={{ marginTop: "2rem" }}>
+    <section aria-label={t("projects.delete")} style={{ marginTop: "2rem" }}>
       {!confirming ? (
         <Button type="button" onClick={() => setConfirming(true)}>
-          Delete project
+          {t("projects.delete")}
         </Button>
       ) : (
         <form action={action}>
           <input type="hidden" name="projectId" value={projectId} />
-          <p>
-            Delete “{projectName}”? Its tasks, wiki pages, schedule and memberships will also be
-            permanently deleted.
-          </p>
+          <p>{t("projects.deleteQuestion", { name: projectName })}</p>
           <Button type="submit" disabled={pending}>
-            {pending ? "Deleting…" : "Confirm deletion"}
+            {pending ? t("common.deleting") : t("projects.confirmDeletion")}
           </Button>{" "}
           <Button type="button" disabled={pending} onClick={() => setConfirming(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           {error ? <p role="alert">{error}</p> : null}
         </form>

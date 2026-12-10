@@ -9,6 +9,16 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
+const { auth, unstableUpdate } = vi.hoisted(() => ({
+  auth: vi.fn(async () => ({ user: { locale: "en" } })),
+  unstableUpdate: vi.fn(),
+}));
+
+vi.mock("@/auth", () => ({
+  auth,
+  unstable_update: unstableUpdate,
+}));
+
 vi.mock("@/lib/api", () => ({
   getAuthHeaders: vi.fn(async () => ({ authorization: "Bearer test-token" })),
   api: {
@@ -31,11 +41,13 @@ const profile = {
   name: "Ada",
   role: "dev" as const,
   image: null,
+  locale: "en" as const,
 };
 
 beforeEach(() => {
   $get.mockReset();
   $patch.mockReset();
+  unstableUpdate.mockReset();
 });
 
 describe("settings actions", () => {
@@ -72,14 +84,21 @@ describe("settings actions", () => {
       { json: { name: "Ada L." } },
       { headers: { authorization: "Bearer test-token" } },
     );
+    // The Auth.js session mirrors the saved language so the root layout can
+    // re-render in it immediately.
+    expect(unstableUpdate).toHaveBeenCalledWith({ user: { locale: "en" } });
   });
 
-  it("surfaces the API error message when the save fails", async () => {
+  it("translates the API error code instead of echoing its English message", async () => {
     $patch.mockResolvedValue({
       ok: false,
-      json: async () => ({ error: { message: "Invalid request payload" } }),
+      json: async () => ({
+        error: { code: "VALIDATION", message: "Invalid request payload" },
+      }),
     });
 
-    await expect(updateProfileAction({ name: "x" })).rejects.toThrow("Invalid request payload");
+    await expect(updateProfileAction({ name: "x" })).rejects.toThrow(
+      "Check the information you entered.",
+    );
   });
 });

@@ -1,4 +1,4 @@
-import type { Role } from "@bolder/shared";
+import type { Locale, Role } from "@bolder/shared";
 
 /** The authenticated user attached to a request / context. */
 export type SessionUser = {
@@ -6,6 +6,7 @@ export type SessionUser = {
   email: string;
   name: string;
   role: Role;
+  locale: Locale;
 };
 
 /** Minimal authentication context consumed by the role guards. */

@@ -5,9 +5,14 @@ import { useState } from 'react';
 import type { Project } from '@bolder/shared';
 
 import { PlusIcon } from '@/components/shell/icons';
+import { useI18n } from '@/lib/i18n';
 
-const TABS = ['Active', 'Archived', 'All'] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [
+  { id: 'active', labelKey: 'home.tab.active' },
+  { id: 'archived', labelKey: 'home.tab.archived' },
+  { id: 'all', labelKey: 'home.tab.all' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
 
 const PLACEHOLDER_PROJECTS: Pick<Project, 'id' | 'name'>[] = [
   { id: 1, name: 'Bolder Intranet' },
@@ -31,31 +36,33 @@ export interface ProjectsWidgetProps {
  * as a plain button group (aria-pressed) rather than role="tablist".
  */
 export function ProjectsWidget({ count, projects }: ProjectsWidgetProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('Active');
+  const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<Tab>('active');
   const rows = projects ?? PLACEHOLDER_PROJECTS;
+  const activeLabel = t(TABS.find((tab) => tab.id === activeTab)?.labelKey ?? 'home.tab.active');
 
   return (
     <section aria-labelledby="projects-title">
       <h2 id="projects-title" className="widget-title">
-        Projects
+        {t('home.projects')}
       </h2>
-      <div className="widget-tabs" role="group" aria-label="Project filters">
+      <div className="widget-tabs" role="group" aria-label={t('home.projectFilters')}>
         {TABS.map((tab) => {
-          const active = activeTab === tab;
+          const active = activeTab === tab.id;
           return (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
               aria-pressed={active}
               className={['widget-tab', active ? 'active' : ''].join(' ')}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => setActiveTab(tab.id)}
             >
-              {tab}
+              {t(tab.labelKey)}
             </button>
           );
         })}
       </div>
-      <div className="widget-list" aria-label={`Projects ${activeTab}`}>
+      <div className="widget-list" aria-label={`${t('home.projects')} ${activeLabel}`}>
         {rows.map((project) => (
           <a
             key={project.id}
@@ -70,14 +77,16 @@ export function ProjectsWidget({ count, projects }: ProjectsWidgetProps) {
           type="button"
           className="widget-add-row"
           disabled
-          aria-label="Create a new project (placeholder)"
+          aria-label={t('home.createProjectPlaceholder')}
         >
           <PlusIcon width={16} height={16} />
-          <span>New project</span>
+          <span>{t('home.newProject')}</span>
         </button>
       </div>
       <p className="dashboard-meta" style={{ marginTop: 8 }}>
-        {count} project{count === 1 ? '' : 's'} total
+        {count === 1
+          ? t('home.projectTotalOne', { count })
+          : t('home.projectTotalOther', { count })}
       </p>
     </section>
   );

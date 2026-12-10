@@ -5,13 +5,16 @@ import { Card, CardBody, CardHeader } from "@/components/ui";
 import { ProjectForm } from "@/components/projects/project-form";
 import { Participants } from "@/components/projects/participants";
 import { api, getAuthHeaders } from "@/lib/api";
+import { getI18n } from "@/lib/i18n/server";
+
 export default async function ProjectsPage() {
   const session = await auth();
+  const { t, intlLocale } = await getI18n();
   const canWrite = session?.user.role === "tech_lead" || session?.user.role === "admin";
   try {
     const headers = await getAuthHeaders();
     const response = await api.api.projects.$get({}, { headers });
-    if (!response.ok) return <p role="alert">Unable to load projects. Please try again.</p>;
+    if (!response.ok) return <p role="alert">{t("projects.unavailable")}</p>;
     const { projects } = ProjectListSchema.parse(await response.json());
     const candidatesResponse = canWrite
       ? await api.api.projects.candidates.$get({}, { headers })
@@ -21,15 +24,15 @@ export default async function ProjectsPage() {
       : [];
     return (
       <section>
-        <h1>Projects</h1>
-        <p className="stat-label">Every project you have access to.</p>
+        <h1>{t("projects.title")}</h1>
+        <p className="stat-label">{t("projects.subtitle")}</p>
         {canWrite ? (
           <details className="project-create">
-            <summary>Create project</summary>
+            <summary>{t("projects.create")}</summary>
             <ProjectForm candidates={candidates} />
           </details>
         ) : null}
-        {!projects.length ? <p>No projects yet.</p> : null}
+        {!projects.length ? <p>{t("projects.empty")}</p> : null}
         <div className="project-list">
           {projects.map((project) => (
             <Card key={project.id}>
@@ -37,12 +40,14 @@ export default async function ProjectsPage() {
                 <Link href={`/app/projects/${project.id}`}>{project.name}</Link>
               </CardHeader>
               <CardBody>
-                <p>{project.description || "No description yet."}</p>
+                <p>{project.description || t("projects.noDescription")}</p>
                 <p>
-                  Final deadline:{" "}
+                  {t("projects.finalDeadlineColon")}{" "}
                   {project.deadline === null
-                    ? "Not set"
-                    : new Date(project.deadline).toLocaleDateString("en-GB", { timeZone: "UTC" })}
+                    ? t("projects.notSet")
+                    : new Date(project.deadline).toLocaleDateString(intlLocale, {
+                        timeZone: "UTC",
+                      })}
                 </p>
                 <Participants members={project.members} />
               </CardBody>
@@ -52,6 +57,6 @@ export default async function ProjectsPage() {
       </section>
     );
   } catch {
-    return <p role="alert">Unable to load projects. Check the API connection and try again.</p>;
+    return <p role="alert">{t("projects.connection")}</p>;
   }
 }

@@ -5,7 +5,10 @@ import { signIn } from "next-auth/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 export function LoginForm() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -28,7 +31,7 @@ export function LoginForm() {
     setIsSubmitting(false);
 
     if (!result || result.error) {
-      const message = "Invalid email or password.";
+      const message = t("auth.signIn.invalid");
       setFormError(message);
       setFieldError(message);
       return;
@@ -38,10 +41,10 @@ export function LoginForm() {
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit} aria-label="Sign in">
+    <form className="auth-form" onSubmit={handleSubmit} aria-label={t("auth.signIn.title")}>
       <div className="auth-form-heading">
-        <h2 className="auth-section-title">Sign in</h2>
-        <p className="auth-section-subtitle">Welcome back to the Bolder Intranet.</p>
+        <h2 className="auth-section-title">{t("auth.signIn.title")}</h2>
+        <p className="auth-section-subtitle">{t("auth.signIn.subtitle")}</p>
       </div>
 
       {formError ? (
@@ -51,7 +54,7 @@ export function LoginForm() {
       ) : null}
 
       <Input
-        label="Email"
+        label={t("auth.email")}
         name="email"
         type="email"
         autoComplete="email"
@@ -61,7 +64,7 @@ export function LoginForm() {
       />
 
       <Input
-        label="Password"
+        label={t("auth.password")}
         name="password"
         type="password"
         autoComplete="current-password"
@@ -72,11 +75,11 @@ export function LoginForm() {
       />
 
       <Button type="submit" className="auth-submit" disabled={isSubmitting}>
-        {isSubmitting ? "Signing in..." : "Sign in"}
+        {isSubmitting ? t("auth.signIn.submitting") : t("auth.signIn.submit")}
       </Button>
 
       <p className="auth-alt">
-        No account? <a href="/auth/register">Create one</a>
+        {t("auth.signIn.noAccount")} <a href="/auth/register">{t("auth.signIn.createOne")}</a>
       </p>
     </form>
   );

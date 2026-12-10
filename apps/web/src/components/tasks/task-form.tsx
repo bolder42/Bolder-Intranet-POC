@@ -7,6 +7,7 @@ import type { TaskPriority } from "@bolder/shared";
 import { Markdown } from "./markdown";
 import type { BoardMember } from "./task-types";
 import { dueAtToDateInput } from "./task-utils";
+import { useI18n } from "@/lib/i18n";
 
 export interface TaskFormValues {
   title: string;
@@ -69,6 +70,7 @@ export function TaskForm({
   onDelete,
   deleting = false,
 }: TaskFormProps) {
+  const { t } = useI18n();
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -86,7 +88,7 @@ export function TaskForm({
     const data = new FormData(event.currentTarget);
     const title = String(data.get("title") ?? "").trim();
     if (title === "") {
-      setFormError("Give the task a title.");
+      setFormError(t("tasks.form.titleRequired"));
       return;
     }
     setFormError(null);
@@ -107,33 +109,42 @@ export function TaskForm({
     <form className="task-form" onSubmit={handleSubmit} noValidate={false}>
       <header className="task-form-head">
         <h2>{heading}</h2>
-        <button type="button" className="task-form-close" onClick={onCancel} aria-label="Close form">
+        <button
+          type="button"
+          className="task-form-close"
+          onClick={onCancel}
+          aria-label={t("tasks.form.close")}
+        >
           <span aria-hidden="true">×</span>
         </button>
       </header>
 
       <div className="task-form-body">
         <Input
-          label="Title"
+          label={t("tasks.form.title")}
           name="title"
           required
           maxLength={200}
           defaultValue={initial?.title ?? ""}
-          placeholder="What needs doing?"
+          placeholder={t("tasks.form.titlePlaceholder")}
           className="task-form-title-input"
         />
 
         <div className="task-form-field">
           <div className="task-form-label-row">
-            <label htmlFor="task-description">Description</label>
-            <div className="task-form-tabs" role="group" aria-label="Description view">
+            <label htmlFor="task-description">{t("tasks.form.description")}</label>
+            <div
+              className="task-form-tabs"
+              role="group"
+              aria-label={t("tasks.form.descriptionView")}
+            >
               <button
                 type="button"
                 className="task-form-tab"
                 aria-pressed={!preview}
                 onClick={() => setPreview(false)}
               >
-                Write
+                {t("tasks.form.write")}
               </button>
               <button
                 type="button"
@@ -141,7 +152,7 @@ export function TaskForm({
                 aria-pressed={preview}
                 onClick={() => setPreview(true)}
               >
-                Preview
+                {t("tasks.form.preview")}
               </button>
             </div>
           </div>
@@ -156,26 +167,27 @@ export function TaskForm({
               setDescription(event.target.value);
               resizeDescription(event.target);
             }}
-            placeholder={"Any helpful detail (optional)\n\nMarkdown works here: **bold**, lists, links."}
+            placeholder={t("tasks.form.descriptionPlaceholder")}
           />
           <div className="task-form-preview" hidden={!preview}>
             {description.trim() === "" ? (
-              <p className="task-form-preview-empty">Nothing to preview yet.</p>
+              <p className="task-form-preview-empty">{t("tasks.form.previewEmpty")}</p>
             ) : (
               <Markdown>{description}</Markdown>
             )}
           </div>
           <p className="task-form-hint">
-            Markdown supported — <strong>bold</strong>, <em>italic</em>, <code>code</code>, lists and
-            links.
+            {t("tasks.form.markdownPrefix")} <strong>{t("tasks.form.markdownBold")}</strong>,{" "}
+            <em>{t("tasks.form.markdownItalic")}</em>, <code>{t("tasks.form.markdownCode")}</code>,{" "}
+            {t("tasks.form.markdownRest")}
           </p>
         </div>
 
         <div className="task-form-grid">
           <label className="task-form-field">
-            <span>Assignee</span>
+            <span>{t("tasks.form.assignee")}</span>
             <select name="assigneeId" defaultValue={initial?.assigneeId?.toString() ?? ""}>
-              <option value="">Unassigned</option>
+              <option value="">{t("tasks.form.unassigned")}</option>
               {members.map((member) => (
                 <option key={member.user.id} value={member.user.id}>
                   {member.user.name}
@@ -184,7 +196,7 @@ export function TaskForm({
             </select>
           </label>
           <label className="task-form-field">
-            <span>Due date</span>
+            <span>{t("tasks.form.dueDate")}</span>
             <input
               type="date"
               name="dueDate"
@@ -192,11 +204,11 @@ export function TaskForm({
             />
           </label>
           <label className="task-form-field">
-            <span>Priority</span>
+            <span>{t("tasks.form.priority")}</span>
             <select name="priority" defaultValue={initial?.priority ?? "medium"}>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="low">{t("tasks.priority.low")}</option>
+              <option value="medium">{t("tasks.priority.medium")}</option>
+              <option value="high">{t("tasks.priority.high")}</option>
             </select>
           </label>
         </div>
@@ -221,14 +233,14 @@ export function TaskForm({
                 disabled={pending || deleting}
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete task
+                {t("tasks.form.delete")}
               </Button>
             ) : (
               <div>
-                <p>Delete this task? This cannot be undone.</p>
+                <p>{t("tasks.form.deleteConfirm")}</p>
                 <div className="task-form-actions">
                   <Button type="button" disabled={deleting} onClick={onDelete}>
-                    {deleting ? "Deleting…" : "Confirm delete"}
+                    {deleting ? t("common.deleting") : t("tasks.form.confirmDelete")}
                   </Button>
                   <Button
                     type="button"
@@ -236,7 +248,7 @@ export function TaskForm({
                     disabled={deleting}
                     onClick={() => setConfirmingDelete(false)}
                   >
-                    Keep task
+                    {t("tasks.form.keep")}
                   </Button>
                 </div>
               </div>
@@ -247,10 +259,10 @@ export function TaskForm({
 
       <div className="task-form-actions">
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : submitLabel}
+          {pending ? t("common.saving") : submitLabel}
         </Button>
         <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
     </form>

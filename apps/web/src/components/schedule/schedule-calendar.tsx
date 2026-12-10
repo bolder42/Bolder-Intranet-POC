@@ -4,9 +4,18 @@ import { useState } from "react";
 import type { ScheduleItem } from "@bolder/shared";
 import { Button } from "@/components/ui";
 
+import { useI18n } from "@/lib/i18n";
 import { addMonths, buildMonthGrid, formatMonth, toDateKey, toMonthKey } from "./format";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAY_KEYS = [
+  "schedule.weekday.mon",
+  "schedule.weekday.tue",
+  "schedule.weekday.wed",
+  "schedule.weekday.thu",
+  "schedule.weekday.fri",
+  "schedule.weekday.sat",
+  "schedule.weekday.sun",
+] as const;
 
 /**
  * Chips rendered per day before collapsing the rest into a "+N more" label.
@@ -34,6 +43,7 @@ export function ScheduleCalendar({
   canCreate = false,
   onSelectDay,
 }: ScheduleCalendarProps) {
+  const { t, locale } = useI18n();
   const [month, setMonth] = useState(() => toMonthKey(Date.parse(`${today}T00:00:00Z`)));
   const days = buildMonthGrid(month);
 
@@ -46,21 +56,21 @@ export function ScheduleCalendar({
   }
 
   return (
-    <section className="schedule-calendar" aria-label="Schedule calendar">
+    <section className="schedule-calendar" aria-label={t("schedule.calendar")}>
       <div className="schedule-calendar-header">
         <Button
           type="button"
           variant="secondary"
-          aria-label="Previous month"
+          aria-label={t("schedule.previousMonth")}
           onClick={() => setMonth((current) => addMonths(current, -1))}
         >
           ‹
         </Button>
-        <h2 className="schedule-calendar-month">{formatMonth(month)}</h2>
+        <h2 className="schedule-calendar-month">{formatMonth(month, locale)}</h2>
         <Button
           type="button"
           variant="secondary"
-          aria-label="Next month"
+          aria-label={t("schedule.nextMonth")}
           onClick={() => setMonth((current) => addMonths(current, 1))}
         >
           ›
@@ -70,14 +80,14 @@ export function ScheduleCalendar({
           variant="secondary"
           onClick={() => setMonth(toMonthKey(Date.parse(`${today}T00:00:00Z`)))}
         >
-          Today
+          {t("schedule.today")}
         </Button>
       </div>
 
       <div className="schedule-calendar-grid">
-        {WEEKDAYS.map((weekday) => (
-          <div key={weekday} className="schedule-calendar-weekday">
-            {weekday}
+        {WEEKDAY_KEYS.map((weekdayKey) => (
+          <div key={weekdayKey} className="schedule-calendar-weekday">
+            {t(weekdayKey)}
           </div>
         ))}
 
@@ -101,13 +111,17 @@ export function ScheduleCalendar({
                 <span
                   key={item.id}
                   className={`schedule-chip schedule-chip-${item.kind}`}
-                  title={`${item.kind}: ${item.title}`}
+                  title={`${t(
+                    item.kind === "milestone"
+                      ? "schedule.kind.milestone"
+                      : "schedule.kind.deadline",
+                  )}: ${item.title}`}
                 >
                   {item.title}
                 </span>
               ))}
               {hiddenCount > 0 ? (
-                <span className="schedule-day-more">+{hiddenCount} more</span>
+                <span className="schedule-day-more">{t("schedule.more", { count: hiddenCount })}</span>
               ) : null}
             </>
           );
@@ -117,7 +131,7 @@ export function ScheduleCalendar({
               key={cell.key}
               type="button"
               className={className}
-              aria-label={`New item on ${cell.key}`}
+              aria-label={t("schedule.newItemOn", { date: cell.key })}
               onClick={() => onSelectDay?.(cell.key)}
             >
               {content}

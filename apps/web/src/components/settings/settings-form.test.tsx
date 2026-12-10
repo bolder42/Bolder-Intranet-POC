@@ -6,10 +6,10 @@ import type { UserProfile } from "@bolder/shared";
 import { SettingsForm } from "./settings-form";
 import { updateProfileAction } from "./settings-actions";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
 }));
 
 vi.mock("./settings-actions", () => ({
@@ -24,6 +24,7 @@ const initial: UserProfile = {
   name: "Ada Lovelace",
   role: "dev",
   image: null,
+  locale: "en",
 };
 
 function renderForm(overrides: Partial<UserProfile> = {}) {
@@ -34,6 +35,7 @@ beforeEach(() => {
   mockedUpdate.mockReset();
   mockedUpdate.mockResolvedValue({ ...initial, name: "Ada L." });
   push.mockReset();
+  refresh.mockReset();
 });
 
 describe("SettingsForm", () => {
@@ -75,9 +77,11 @@ describe("SettingsForm", () => {
       expect(mockedUpdate).toHaveBeenCalledWith({
         name: "Ada L.",
         image: "https://x.co/a.png",
+        locale: "en",
       }),
     );
     expect(await screen.findByText(/Saved/)).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("refuses to submit an empty display name", () => {
@@ -89,7 +93,7 @@ describe("SettingsForm", () => {
     expect(mockedUpdate).not.toHaveBeenCalled();
   });
 
-  it("keeps English active and only shows a note when Portuguese is clicked", () => {
+  it("selects a language locally and persists it only on save", async () => {
     renderForm();
 
     const english = screen.getByRole("button", { name: "English" });
@@ -98,11 +102,22 @@ describe("SettingsForm", () => {
 
     fireEvent.click(portuguese);
 
-    expect(screen.getByRole("status")).toHaveTextContent(/Portuguese is coming soon/);
-    // No state change: English remains the pressed language, nothing saved.
-    expect(english).toHaveAttribute("aria-pressed", "true");
-    expect(portuguese).toHaveAttribute("aria-pressed", "false");
+    // The selection is local until the form is submitted.
+    expect(english).toHaveAttribute("aria-pressed", "false");
+    expect(portuguese).toHaveAttribute("aria-pressed", "true");
     expect(mockedUpdate).not.toHaveBeenCalled();
+
+    mockedUpdate.mockResolvedValue({ ...initial, locale: "pt" });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(mockedUpdate).toHaveBeenCalledWith({
+        name: "Ada Lovelace",
+        image: "",
+        locale: "pt",
+      }),
+    );
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("clears the photo with the remove button", () => {

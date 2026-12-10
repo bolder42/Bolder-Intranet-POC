@@ -1,4 +1,4 @@
-import type { AuthResponse, Role } from '@bolder/shared';
+import type { AuthResponse, Locale, Role } from '@bolder/shared';
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 
@@ -15,7 +15,7 @@ import authConfig from './auth.config';
  */
 const VERIFY_URL = `${process.env.API_URL ?? 'http://localhost:3001'}/api/auth/verify`;
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
@@ -45,6 +45,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           name: data.user.name,
           email: data.user.email,
           role: data.user.role,
+          locale: data.user.locale,
           apiToken: data.token,
         };
       },
@@ -52,24 +53,33 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ],
   callbacks: {
     ...authConfig.callbacks,
-    jwt({ token, user }) {
-      // On initial sign-in, persist role + backend token in the encrypted JWT.
-      // `user` is `User | AdapterUser`, so narrow to the augmented fields.
+    jwt({ token, user, trigger, session }) {
+      // On initial sign-in, persist role + locale + backend token in the
+      // encrypted JWT. `user` is `User | AdapterUser`, so narrow to the
+      // augmented fields.
       if (user) {
-        const u = user as { role?: Role; apiToken?: string };
+        const u = user as { role?: Role; apiToken?: string; locale?: Locale };
         if (u.role) token.role = u.role;
         if (u.apiToken) token.apiToken = u.apiToken;
+        if (u.locale) token.locale = u.locale;
+      }
+      // `unstable_update({ user: { locale } })` from the settings action
+      // refreshes the language without forcing a sign-out / sign-in.
+      if (trigger === 'update') {
+        const nextLocale = (session as { user?: { locale?: Locale } } | undefined)?.user?.locale;
+        if (nextLocale === 'en' || nextLocale === 'pt') token.locale = nextLocale;
       }
       return token;
     },
     session({ session, token }) {
       // `token` comes from @auth/core/jwt; narrow its augmented fields.
-      const t = token as { sub?: string; role?: Role; apiToken?: string };
+      const t = token as { sub?: string; role?: Role; apiToken?: string; locale?: Locale };
       if (t.sub) {
         session.user.id = t.sub;
       }
       session.user.role = t.role ?? 'dev';
       session.user.apiToken = t.apiToken ?? '';
+      session.user.locale = t.locale === 'pt' ? 'pt' : 'en';
       return session;
     },
   },

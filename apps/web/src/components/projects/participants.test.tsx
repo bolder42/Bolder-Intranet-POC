@@ -11,12 +11,12 @@ it("shows a compact team summary and expandable public participant details", () 
           projectId: 1,
           userId: 2,
           joinedAt: 0,
-          user: { id: 2, name: "Ada", email: "ada@bolder.local", role: "dev", image: null },
+          user: { id: 2, name: "Ada", email: "ada@bolder.local", role: "dev", image: null, locale: "en" },
         },
       ]}
     />,
   );
-  const summary = screen.getByText("1 participants · Ada");
+  const summary = screen.getByText("1 participant · Ada");
   const details = summary.closest("details");
   expect(details).not.toHaveAttribute("open");
   fireEvent.click(summary);
@@ -40,6 +40,7 @@ it("renders the participant photo when one is set", () => {
             email: "ada@bolder.local",
             role: "dev",
             image: "https://x.co/ada.png",
+            locale: "en",
           },
         },
       ]}

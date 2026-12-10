@@ -1,8 +1,12 @@
-export default function WikiPage() {
+import { getI18n } from "@/lib/i18n/server";
+
+export default async function WikiPage() {
+  const { t } = await getI18n();
+
   return (
     <section>
-      <h1>Wiki</h1>
-      <p>TODO: implement Wiki UI (see apps/api/src/modules/wiki/).</p>
+      <h1>{t("wiki.title")}</h1>
+      <p>{t("wiki.todo")}</p>
     </section>
   );
 }

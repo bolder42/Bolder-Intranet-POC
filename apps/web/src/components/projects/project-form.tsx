@@ -1,9 +1,13 @@
 ﻿"use client";
+
 import { useActionState } from "react";
 import { Button, Input } from "@bolder/ui";
 import type { Project, UserPublic } from "@bolder/shared";
 import { saveProject } from "@/app/app/projects/actions";
 import { UserAvatar } from "@/components/user/user-avatar";
+import { useI18n } from "@/lib/i18n";
+import { getRoleLabel } from "@/lib/utils";
+
 export function ProjectForm({
   project,
   candidates = [],
@@ -11,23 +15,25 @@ export function ProjectForm({
   project?: Project;
   candidates?: UserPublic[];
 }) {
+  const { t } = useI18n();
   const [error, action, pending] = useActionState(saveProject, "");
+
   return (
     <form action={action} className="project-form">
       {project ? <input type="hidden" name="projectId" value={project.id} /> : null}
       <Input
-        label="Project name"
+        label={t("projects.form.name")}
         name="name"
         required
         defaultValue={project?.name ?? ""}
         maxLength={200}
       />
       <label>
-        Description
+        {t("projects.form.description")}
         <textarea name="description" defaultValue={project?.description ?? ""} rows={3} />
       </label>
       <Input
-        label="Final deadline"
+        label={t("projects.form.deadline")}
         name="deadline"
         type="date"
         defaultValue={
@@ -36,19 +42,23 @@ export function ProjectForm({
       />
       {!project && candidates.length ? (
         <fieldset>
-          <legend>Participants (you are included automatically)</legend>
+          <legend>{t("projects.form.participants")}</legend>
           {candidates.map((user) => (
             <label key={user.id} className="participant-option">
               <input type="checkbox" name="memberIds" value={user.id} />
               <UserAvatar name={user.name} image={user.image} size={20} />
-              {user.name} — {user.role}
+              {user.name} — {getRoleLabel(user.role, t)}
             </label>
           ))}
         </fieldset>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : project ? "Save changes" : "Create project"}
+        {pending
+          ? t("common.saving")
+          : project
+            ? t("common.saveChanges")
+            : t("projects.create")}
       </Button>
     </form>
   );

@@ -7,6 +7,7 @@ import {
   ScheduleView,
 } from "@/components/schedule";
 import { api, getAuthHeaders } from "@/lib/api";
+import { getI18n } from "@/lib/i18n/server";
 
 export interface SchedulePageProps {
   params: Promise<{ projectId: string }>;
@@ -22,6 +23,7 @@ export interface SchedulePageProps {
 export default async function SchedulePage({ params }: SchedulePageProps) {
   const { projectId } = await params;
   const session = await auth();
+  const { t, locale } = await getI18n();
 
   try {
     const headers = await getAuthHeaders();
@@ -31,7 +33,7 @@ export default async function SchedulePage({ params }: SchedulePageProps) {
     ]);
 
     if (!scheduleResponse.ok) {
-      return <p role="alert">Schedule unavailable or access denied.</p>;
+      return <p role="alert">{t("schedule.unavailable")}</p>;
     }
 
     const { items } = ScheduleListSchema.parse(await scheduleResponse.json());
@@ -52,10 +54,10 @@ export default async function SchedulePage({ params }: SchedulePageProps) {
           <p
             className={`schedule-deadline${isDeadlineOverdue(deadline, today) ? " schedule-deadline-overdue" : ""}`}
           >
-            <span className="schedule-deadline-label">Project final deadline</span>
-            <strong>{formatDate(deadline)}</strong>
+            <span className="schedule-deadline-label">{t("schedule.deadlineLabel")}</span>
+            <strong>{formatDate(deadline, locale)}</strong>
             <span className="schedule-deadline-remaining">
-              {formatDeadlineRemaining(deadline, today)}
+              {formatDeadlineRemaining(deadline, today, locale)}
             </span>
           </p>
         ) : null}
@@ -64,6 +66,6 @@ export default async function SchedulePage({ params }: SchedulePageProps) {
       </section>
     );
   } catch {
-    return <p role="alert">Unable to load the schedule. Please try again.</p>;
+    return <p role="alert">{t("schedule.connection")}</p>;
   }
 }

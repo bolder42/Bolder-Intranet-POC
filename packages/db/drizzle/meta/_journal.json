@@ -50,6 +50,13 @@
       "when": 1795363882073,
       "tag": "0006_groovy_skrulls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796372804558,
+      "tag": "0007_sour_silver_centurion",
+      "breakpoints": true
     }
   ]
 }

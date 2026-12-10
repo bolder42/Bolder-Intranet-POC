@@ -32,10 +32,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const profile: UserProfile | null = await getProfileAction();
   const user = profile ?? {
+    id: Number(session.user.id ?? 0),
     name: session.user.name ?? null,
     email: session.user.email ?? null,
     role: session.user.role ?? "dev",
     image: null,
+    locale: session.user.locale ?? 'en',
   };
 
   return <AppShell user={user}>{children}</AppShell>;

@@ -1,34 +1,56 @@
 import type { TaskPriority, TaskStatus } from "@bolder/shared";
 
+import type { Locale } from "@/lib/i18n/config";
+import type { TFunction } from "@/lib/i18n/translate";
+
 import type { TaskListItem } from "./task-types";
 
 export interface StatusColumn {
   key: TaskStatus;
-  label: string;
+  /** Translation key for the visible label. */
+  labelKey:
+    | "tasks.status.backlog"
+    | "tasks.status.todo"
+    | "tasks.status.doing"
+    | "tasks.status.done";
 }
 
 /** Kanban stays minimal for the POC: Backlog / To Do / Doing / Done. */
 export const STATUS_COLUMNS: StatusColumn[] = [
-  { key: "backlog", label: "Backlog" },
-  { key: "todo", label: "To Do" },
-  { key: "doing", label: "Doing" },
-  { key: "done", label: "Done" },
+  { key: "backlog", labelKey: "tasks.status.backlog" },
+  { key: "todo", labelKey: "tasks.status.todo" },
+  { key: "doing", labelKey: "tasks.status.doing" },
+  { key: "done", labelKey: "tasks.status.done" },
 ];
 
-/** Display labels for the per-task priority flag (default: Medium). */
-export const PRIORITY_LABELS: Record<TaskPriority, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
+const PRIORITY_KEYS: Record<
+  TaskPriority,
+  "tasks.priority.low" | "tasks.priority.medium" | "tasks.priority.high"
+> = {
+  low: "tasks.priority.low",
+  medium: "tasks.priority.medium",
+  high: "tasks.priority.high",
 };
 
-/** Display labels for the board stages, keyed by status. */
-export const STATUS_LABELS: Record<TaskStatus, string> = {
-  backlog: "Backlog",
-  todo: "To Do",
-  doing: "Doing",
-  done: "Done",
+const STATUS_KEYS: Record<TaskStatus, StatusColumn["labelKey"]> = {
+  backlog: "tasks.status.backlog",
+  todo: "tasks.status.todo",
+  doing: "tasks.status.doing",
+  done: "tasks.status.done",
 };
+
+/** Localized label for a per-task priority flag (default: Medium). */
+export function priorityLabel(
+  priority: TaskPriority | null | undefined,
+  t: TFunction,
+): string {
+  return t(PRIORITY_KEYS[priority ?? "medium"]);
+}
+
+/** Localized label for a board stage. */
+export function statusLabel(status: TaskStatus, t: TFunction): string {
+  return t(STATUS_KEYS[status]);
+}
 
 /**
  * The per-project creation ordinal of every task: the first task ever
@@ -92,14 +114,18 @@ export function dueTone(dueAt: number | null): DueTone {
   return "none";
 }
 
-/** Due dates are shown in pt-BR day/month/year form. */
-export function formatDueDate(dueAt: number): string {
-  return new Date(dueAt).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+function localeTag(locale: Locale | undefined): string {
+  return locale === "pt" ? "pt-BR" : "en-GB";
+}
+
+/** Due dates are shown in day/month/year form for the account language. */
+export function formatDueDate(dueAt: number, locale?: Locale): string {
+  return new Date(dueAt).toLocaleDateString(localeTag(locale), { timeZone: "UTC" });
 }
 
 /** The creation date uses the same day/month/year convention as due dates. */
-export function formatCreatedAt(createdAt: number): string {
-  return new Date(createdAt).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+export function formatCreatedAt(createdAt: number, locale?: Locale): string {
+  return new Date(createdAt).toLocaleDateString(localeTag(locale), { timeZone: "UTC" });
 }
 
 /** `<input type="date">` value (yyyy-mm-dd) for a stored timestamp. */

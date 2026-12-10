@@ -23,6 +23,7 @@ export const projectsRepo = {
         email: users.email,
         role: users.role,
         image: users.image,
+        locale: users.locale,
       })
       .from(users)
       .all();
@@ -78,6 +79,7 @@ export const projectsRepo = {
           email: users.email,
           role: users.role,
           image: users.image,
+          locale: users.locale,
         },
       })
       .from(projectMembers)

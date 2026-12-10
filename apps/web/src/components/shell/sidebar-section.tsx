@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { useI18n } from '@/lib/i18n';
+
 import { ChevronRightIcon, MoreHorizontalIcon } from './icons';
 
 export interface SidebarSectionProps {
@@ -52,13 +54,14 @@ export interface SidebarSectionActionProps {
 }
 
 export function SidebarSectionAction({ label }: SidebarSectionActionProps) {
+  const { t } = useI18n();
   // Placeholder action button — visible on hover for symmetry with Anytype's
   // section chrome. Wire to a per-section menu when the relevant module ships.
   return (
     <button
       type="button"
       className="sidebar-toggle"
-      aria-label={`${label} (placeholder)`}
+      aria-label={`${label} ${t('common.placeholderSuffix')}`}
       disabled
     >
       <MoreHorizontalIcon />

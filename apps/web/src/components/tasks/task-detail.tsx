@@ -6,12 +6,13 @@ import { Button } from "@bolder/ui";
 import { Markdown } from "./markdown";
 import type { TaskListItem } from "./task-types";
 import { UserAvatar } from "@/components/user/user-avatar";
+import { useI18n } from "@/lib/i18n";
 import {
   dueTone,
   formatCreatedAt,
   formatDueDate,
-  PRIORITY_LABELS,
-  STATUS_LABELS,
+  priorityLabel,
+  statusLabel,
 } from "./task-utils";
 
 export interface TaskDetailProps {
@@ -33,6 +34,7 @@ export interface TaskDetailProps {
  * "Edit task" button, which hands the same task over to the edit form.
  */
 export function TaskDetail({ task, number, onEdit, onClose }: TaskDetailProps) {
+  const { t, locale } = useI18n();
   const priority = task.priority ?? "medium";
   const hasDescription = task.description !== null && task.description.trim() !== "";
   const tone = dueTone(task.dueAt);
@@ -54,7 +56,7 @@ export function TaskDetail({ task, number, onEdit, onClose }: TaskDetailProps) {
           type="button"
           className="task-detail-close"
           onClick={onClose}
-          aria-label="Close task details"
+          aria-label={t("tasks.detail.close")}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -63,39 +65,37 @@ export function TaskDetail({ task, number, onEdit, onClose }: TaskDetailProps) {
       <div className="task-detail-columns">
         <section className="task-detail-card" aria-labelledby={descriptionLabelId}>
           <h3 id={descriptionLabelId} className="task-detail-section">
-            Description
+            {t("tasks.detail.description")}
           </h3>
           {hasDescription ? (
             <Markdown className="task-detail-prose">{task.description ?? ""}</Markdown>
           ) : (
-            <p className="task-detail-empty">
-              No description yet. Use “Edit task” to add the details.
-            </p>
+            <p className="task-detail-empty">{t("tasks.detail.empty")}</p>
           )}
         </section>
 
         <aside className="task-detail-card task-detail-side" aria-labelledby={detailsLabelId}>
           <h3 id={detailsLabelId} className="task-detail-section">
-            Details
+            {t("tasks.detail.details")}
           </h3>
           <dl className="task-detail-facts">
             <div className="task-detail-fact">
-              <dt>Status</dt>
+              <dt>{t("tasks.detail.status")}</dt>
               <dd>
                 <span className={`kanban-dot kanban-dot-${task.status}`} aria-hidden="true" />
-                {STATUS_LABELS[task.status]}
+                {statusLabel(task.status, t)}
               </dd>
             </div>
             <div className="task-detail-fact">
-              <dt>Priority</dt>
+              <dt>{t("tasks.detail.priority")}</dt>
               <dd>
                 <span className={`task-priority task-priority-${priority}`}>
-                  {PRIORITY_LABELS[priority]}
+                  {priorityLabel(priority, t)}
                 </span>
               </dd>
             </div>
             <div className="task-detail-fact">
-              <dt>Assignee</dt>
+              <dt>{t("tasks.detail.assignee")}</dt>
               <dd>
                 {task.assignee ? (
                   <>
@@ -103,19 +103,21 @@ export function TaskDetail({ task, number, onEdit, onClose }: TaskDetailProps) {
                     <span>{task.assignee.name}</span>
                   </>
                 ) : (
-                  "Unassigned"
+                  t("tasks.detail.unassigned")
                 )}
               </dd>
             </div>
             <div className="task-detail-fact">
-              <dt>Due date</dt>
+              <dt>{t("tasks.detail.dueDate")}</dt>
               <dd className={dueClass}>
-                {task.dueAt !== null ? formatDueDate(task.dueAt) : "No due date"}
+                {task.dueAt !== null
+                  ? formatDueDate(task.dueAt, locale)
+                  : t("tasks.detail.noDueDate")}
               </dd>
             </div>
             <div className="task-detail-fact">
-              <dt>Created</dt>
-              <dd>{formatCreatedAt(task.createdAt)}</dd>
+              <dt>{t("tasks.detail.created")}</dt>
+              <dd>{formatCreatedAt(task.createdAt, locale)}</dd>
             </div>
           </dl>
         </aside>
@@ -123,10 +125,10 @@ export function TaskDetail({ task, number, onEdit, onClose }: TaskDetailProps) {
 
       <footer className="task-detail-actions">
         <Button type="button" onClick={() => onEdit(task)}>
-          Edit task
+          {t("tasks.detail.edit")}
         </Button>
         <Button type="button" variant="secondary" onClick={onClose}>
-          Close
+          {t("tasks.detail.closeButton")}
         </Button>
       </footer>
     </div>

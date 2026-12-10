@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { UserProfile } from "@bolder/shared";
+import type { Locale, UserProfile } from "@bolder/shared";
 import { Button, Input } from "@bolder/ui";
+
+import { LOCALE_LABELS, useI18n } from "@/lib/i18n";
 
 import { updateProfileAction } from "./settings-actions";
 
@@ -22,33 +24,39 @@ export interface SettingsFormProps {
  * Profile settings: display name, photo URL (no file upload — the owner
  * pastes a public image link), and the language switch.
  *
- * Language: English is the only implemented locale. The Portuguese button
- * exists per the product spec but must NOT change anything — clicking it
- * only shows a "coming soon" note (see the i18n note in MODULES.md).
+ * Language is persisted only when the user submits the form: selecting a
+ * language updates local state, and "Save changes" sends it to the API and
+ * refreshes the session + server components so the whole app re-renders in
+ * the new language.
  */
 export function SettingsForm({ initial }: SettingsFormProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [name, setName] = useState(initial.name);
   const [image, setImage] = useState(initial.image ?? "");
+  const [locale, setLocale] = useState<Locale>(initial.locale);
   const [imageBroken, setImageBroken] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [ptNotice, setPtNotice] = useState(false);
 
   const imageTrimmed = image.trim();
   const imageLooksValid = imageTrimmed === "" || IMAGE_URL_RE.test(imageTrimmed);
   const showPreview = imageLooksValid && imageTrimmed !== "" && !imageBroken;
 
+  function markDirty(): void {
+    setSaved(false);
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const trimmedName = name.trim();
     if (trimmedName === "") {
-      setError("Display name can't be empty.");
+      setError(t("settings.name.empty"));
       return;
     }
     if (!imageLooksValid) {
-      setError("The photo must be a full http(s) link, starting with https://");
+      setError(t("settings.photo.invalid"));
       return;
     }
 
@@ -56,13 +64,21 @@ export function SettingsForm({ initial }: SettingsFormProps) {
     setSaved(false);
     setPending(true);
     try {
-      const updated = await updateProfileAction({ name: trimmedName, image: imageTrimmed });
+      const updated = await updateProfileAction({
+        name: trimmedName,
+        image: imageTrimmed,
+        locale,
+      });
       setName(updated.name);
       setImage(updated.image ?? "");
+      setLocale(updated.locale);
       setImageBroken(false);
       setSaved(true);
+      // Re-render the root layout/provider so the language change applies
+      // everywhere without a reload.
+      router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your settings.");
+      setError(err instanceof Error ? err.message : t("settings.errors.save"));
     } finally {
       setPending(false);
     }
@@ -72,17 +88,15 @@ export function SettingsForm({ initial }: SettingsFormProps) {
     <form className="settings-card" onSubmit={handleSubmit}>
       <section className="settings-section">
         <div className="settings-section-head">
-          <h2 className="settings-section-title">Profile photo</h2>
-          <p className="settings-section-hint">
-            Paste a link to a public image (any hosting — Pinterest, Imgur, Drive…).
-          </p>
+          <h2 className="settings-section-title">{t("settings.photo.title")}</h2>
+          <p className="settings-section-hint">{t("settings.photo.hint")}</p>
         </div>
         <div className="settings-photo-row">
           {showPreview ? (
             <img
               className="settings-avatar-preview"
               src={imageTrimmed}
-              alt="Profile photo preview"
+              alt={t("settings.photo.alt")}
               onError={() => setImageBroken(true)}
             />
           ) : (
@@ -92,21 +106,21 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           )}
           <div className="settings-photo-fields">
             <Input
-              label="Photo URL"
+              label={t("settings.photo.url")}
               name="image"
               type="url"
               inputMode="url"
-              placeholder="https://example.com/your-photo.jpg"
+              placeholder={t("settings.photo.placeholder")}
               value={image}
               error={
                 imageTrimmed !== "" && !imageLooksValid
-                  ? "The link must start with http:// or https://"
+                  ? t("settings.photo.invalid")
                   : undefined
               }
               onChange={(event) => {
                 setImage(event.target.value);
                 setImageBroken(false);
-                setSaved(false);
+                markDirty();
               }}
             />
             {imageTrimmed !== "" ? (
@@ -116,10 +130,10 @@ export function SettingsForm({ initial }: SettingsFormProps) {
                 onClick={() => {
                   setImage("");
                   setImageBroken(false);
-                  setSaved(false);
+                  markDirty();
                 }}
               >
-                Remove photo
+                {t("settings.photo.remove")}
               </button>
             ) : null}
           </div>
@@ -128,61 +142,54 @@ export function SettingsForm({ initial }: SettingsFormProps) {
 
       <section className="settings-section">
         <div className="settings-section-head">
-          <h2 className="settings-section-title">Display name</h2>
-          <p className="settings-section-hint">Shown on your cards, comments and the sidebar.</p>
+          <h2 className="settings-section-title">{t("settings.name.title")}</h2>
+          <p className="settings-section-hint">{t("settings.name.hint")}</p>
         </div>
         <Input
-          label="Display name"
+          label={t("settings.name.label")}
           name="name"
           maxLength={80}
           value={name}
           onChange={(event) => {
             setName(event.target.value);
-            setSaved(false);
+            markDirty();
           }}
         />
       </section>
 
       <section className="settings-section">
         <div className="settings-section-head">
-          <h2 className="settings-section-title">Language</h2>
-          <p className="settings-section-hint">The interface language for menus and labels.</p>
+          <h2 className="settings-section-title">{t("settings.language.title")}</h2>
+          <p className="settings-section-hint">{t("settings.language.hint")}</p>
         </div>
-        <div className="settings-language" role="group" aria-label="Language">
-          <button
-            type="button"
-            className="settings-lang-btn settings-lang-btn-active"
-            aria-pressed={true}
-            onClick={() => setPtNotice(false)}
-          >
-            English
-          </button>
-          <button
-            type="button"
-            className="settings-lang-btn"
-            aria-pressed={false}
-            onClick={() => setPtNotice(true)}
-          >
-            Português
-          </button>
+        <div className="settings-language" role="group" aria-label={t("settings.language.group")}>
+          {(["en", "pt"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={`settings-lang-btn${locale === option ? " settings-lang-btn-active" : ""}`}
+              aria-pressed={locale === option}
+              onClick={() => {
+                setLocale(option);
+                markDirty();
+              }}
+            >
+              {LOCALE_LABELS[option]}
+            </button>
+          ))}
         </div>
-        {ptNotice ? (
-          <p className="settings-language-notice" role="status">
-            Portuguese is coming soon — the app stays in English for now.
-          </p>
-        ) : null}
       </section>
 
       <div className="settings-actions">
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save changes"}
+          {pending ? t("common.saving") : t("common.saveChanges")}
         </Button>
         <Button type="button" variant="secondary" onClick={() => router.push("/app")}>
-          Back
+          {t("common.back")}
         </Button>
         {saved ? (
           <span className="settings-saved" role="status">
-            Saved — your sidebar updates right away.
+            {t("settings.saved")}
           </span>
         ) : null}
         {error ? (

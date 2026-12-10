@@ -5,6 +5,7 @@ import type { ScheduleItem } from "@bolder/shared";
 import { Button, Input } from "@/components/ui";
 import { saveScheduleItem } from "@/app/app/projects/[projectId]/schedule/actions";
 
+import { useI18n } from "@/lib/i18n";
 import { toDateKey } from "./format";
 import type { ScheduleSaveState } from "./types";
 
@@ -20,6 +21,7 @@ export interface ScheduleFormProps {
 }
 
 export function ScheduleForm({ projectId, item, defaultDate, onDone }: ScheduleFormProps) {
+  const { t } = useI18n();
   const [state, action, pending] = useActionState(saveScheduleItem, INITIAL_STATE);
 
   useEffect(() => {
@@ -33,20 +35,32 @@ export function ScheduleForm({ projectId, item, defaultDate, onDone }: ScheduleF
       <input type="hidden" name="projectId" value={projectId} />
       {item ? <input type="hidden" name="itemId" value={item.id} /> : null}
 
-      <Input label="Title" name="title" required maxLength={200} defaultValue={item?.title ?? ""} />
+      <Input
+        label={t("schedule.form.title")}
+        name="title"
+        required
+        maxLength={200}
+        defaultValue={item?.title ?? ""}
+      />
 
       <div className="schedule-form-field">
-        <label htmlFor="schedule-kind">Type</label>
+        <label htmlFor="schedule-kind">{t("schedule.form.type")}</label>
         <select id="schedule-kind" name="kind" defaultValue={item?.kind ?? "milestone"}>
-          <option value="milestone">Milestone</option>
-          <option value="deadline">Deadline</option>
+          <option value="milestone">{t("schedule.kind.milestone")}</option>
+          <option value="deadline">{t("schedule.kind.deadline")}</option>
         </select>
       </div>
 
-      <Input label="Date" name="dueAt" type="date" required defaultValue={dueDate} />
+      <Input
+        label={t("schedule.form.date")}
+        name="dueAt"
+        type="date"
+        required
+        defaultValue={dueDate}
+      />
 
       <div className="schedule-form-field">
-        <label htmlFor="schedule-description">Description</label>
+        <label htmlFor="schedule-description">{t("schedule.form.description")}</label>
         <textarea
           id="schedule-description"
           name="description"
@@ -59,11 +73,11 @@ export function ScheduleForm({ projectId, item, defaultDate, onDone }: ScheduleF
 
       <div className="schedule-form-actions">
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : item ? "Save changes" : "Add item"}
+          {pending ? t("common.saving") : item ? t("common.saveChanges") : t("schedule.form.add")}
         </Button>
         {onDone ? (
           <Button type="button" variant="secondary" disabled={pending} onClick={onDone}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         ) : null}
       </div>

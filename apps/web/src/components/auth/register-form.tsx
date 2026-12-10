@@ -5,6 +5,10 @@ import { signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import { useI18n } from "@/lib/i18n";
+import { apiErrorMessage } from "@/lib/i18n/api-error";
+import type { TFunction } from "@/lib/i18n/translate";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 type InviteReason = "not_found" | "used" | "revoked" | "expired";
@@ -14,12 +18,12 @@ type InviteState =
   | { status: "valid"; role: string }
   | { status: "invalid"; reason: InviteReason };
 
-const reasonMessages: Record<InviteReason, string> = {
-  not_found: "This invite code does not exist.",
-  used: "This invite code has already been used.",
-  revoked: "This invite code has been revoked.",
-  expired: "This invite code has expired.",
-};
+const REASON_KEYS = {
+  not_found: "auth.register.reason.not_found",
+  used: "auth.register.reason.used",
+  revoked: "auth.register.reason.revoked",
+  expired: "auth.register.reason.expired",
+} as const;
 
 function humanizeRole(role: string): string {
   return role
@@ -28,7 +32,15 @@ function humanizeRole(role: string): string {
     .join(" ");
 }
 
+function roleLabel(role: string, t: TFunction): string {
+  if (role === "dev") return t("roles.dev");
+  if (role === "tech_lead") return t("roles.techLead");
+  if (role === "admin") return t("roles.admin");
+  return humanizeRole(role);
+}
+
 export function RegisterForm() {
+  const { t } = useI18n();
   const [inviteCode, setInviteCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -65,12 +77,13 @@ export function RegisterForm() {
         });
 
         const data = (await response.json()) as
-          { valid: true; role: string } | { valid: false; reason: InviteReason };
+          | { valid: true; role: string }
+          | { valid: false; reason: InviteReason };
 
         if (!response.ok || !data.valid) {
           const reason = "reason" in data ? data.reason : "not_found";
           setInviteState({ status: "invalid", reason });
-          setInviteError(reasonMessages[reason]);
+          setInviteError(t(REASON_KEYS[reason]));
           return;
         }
 
@@ -90,7 +103,7 @@ export function RegisterForm() {
       clearTimeout(timeoutId);
       abortRef.current?.abort();
     };
-  }, [inviteCode]);
+  }, [inviteCode, t]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,12 +123,13 @@ export function RegisterForm() {
       });
 
       if (!response.ok) {
-        let message = "Could not create your account. Please try again.";
+        const fallback = t("auth.register.error.create");
+        let message = fallback;
         try {
-          const data = (await response.json()) as { error?: { message?: string } };
-          if (data.error?.message) {
-            message = data.error.message;
-          }
+          const data = (await response.json()) as {
+            error?: { code?: string; message?: string };
+          };
+          message = apiErrorMessage(data.error?.code, t, fallback);
         } catch {
           // Fall back to the default message if the body is not JSON.
         }
@@ -124,7 +138,7 @@ export function RegisterForm() {
         return;
       }
     } catch {
-      setFormError("Could not reach the server. Please try again.");
+      setFormError(t("auth.register.error.network"));
       setIsSubmitting(false);
       return;
     }
@@ -140,10 +154,10 @@ export function RegisterForm() {
     (inviteState.status === "idle" && inviteCode.trim() === "");
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit} aria-label="Create account">
+    <form className="auth-form" onSubmit={handleSubmit} aria-label={t("auth.register.title")}>
       <div className="auth-form-heading">
-        <h2 className="auth-section-title">Create account</h2>
-        <p className="auth-section-subtitle">Join the Bolder Intranet.</p>
+        <h2 className="auth-section-title">{t("auth.register.title")}</h2>
+        <p className="auth-section-subtitle">{t("auth.register.subtitle")}</p>
       </div>
 
       {formError ? (
@@ -153,21 +167,21 @@ export function RegisterForm() {
       ) : null}
 
       <Input
-        label="Invite code"
+        label={t("auth.register.inviteCode")}
         name="inviteCode"
         type="text"
         autoComplete="off"
-        placeholder="XXXXXXXX"
+        placeholder={t("auth.register.invitePlaceholder")}
         value={inviteCode}
         onChange={(event) => setInviteCode(event.target.value)}
         error={inviteError}
         className="auth-invite-input"
         required
       />
-      <InviteStatus state={inviteState} />
+      <InviteStatus state={inviteState} t={t} />
 
       <Input
-        label="Name"
+        label={t("auth.register.name")}
         name="name"
         type="text"
         autoComplete="name"
@@ -177,7 +191,7 @@ export function RegisterForm() {
       />
 
       <Input
-        label="Email"
+        label={t("auth.email")}
         name="email"
         type="email"
         autoComplete="email"
@@ -187,7 +201,7 @@ export function RegisterForm() {
       />
 
       <Input
-        label="Password"
+        label={t("auth.password")}
         name="password"
         type="password"
         autoComplete="new-password"
@@ -197,21 +211,21 @@ export function RegisterForm() {
       />
 
       <Button type="submit" className="auth-submit" disabled={submitDisabled}>
-        {isSubmitting ? "Creating account..." : "Create account"}
+        {isSubmitting ? t("auth.register.submitting") : t("auth.register.submit")}
       </Button>
 
       <p className="auth-alt">
-        Already have an account? <a href="/auth/login">Sign in</a>
+        {t("auth.register.alreadyHaveAccount")} <a href="/auth/login">{t("auth.register.signIn")}</a>
       </p>
     </form>
   );
 }
 
-function InviteStatus({ state }: { state: InviteState }) {
+function InviteStatus({ state, t }: { state: InviteState; t: TFunction }) {
   if (state.status === "idle") {
     return (
       <p className="auth-invite-status auth-invite-status--checking">
-        An administrator must provide an invite code.
+        {t("auth.register.adminMustProvide")}
       </p>
     );
   }
@@ -219,7 +233,7 @@ function InviteStatus({ state }: { state: InviteState }) {
   if (state.status === "checking") {
     return (
       <p className="auth-invite-status auth-invite-status--checking" aria-live="polite">
-        Checking code…
+        {t("auth.register.checking")}
       </p>
     );
   }
@@ -227,7 +241,7 @@ function InviteStatus({ state }: { state: InviteState }) {
   if (state.status === "valid") {
     return (
       <p className="auth-invite-status auth-invite-status--valid" aria-live="polite">
-        Code accepted · {humanizeRole(state.role)}
+        {t("auth.register.codeAccepted", { role: roleLabel(state.role, t) })}
       </p>
     );
   }

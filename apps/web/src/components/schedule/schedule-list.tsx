@@ -4,14 +4,10 @@ import { useState } from "react";
 import type { ScheduleItem } from "@bolder/shared";
 import { Button } from "@/components/ui";
 
+import { useI18n } from "@/lib/i18n";
 import { DeleteScheduleItem } from "./delete-schedule-item";
 import { formatDate, groupScheduleItems, paginate } from "./format";
 import { SchedulePagination } from "./schedule-pagination";
-
-const KIND_LABEL: Record<ScheduleItem["kind"], string> = {
-  milestone: "Milestone",
-  deadline: "Deadline",
-};
 
 type SectionId = "overdue" | "upcoming" | "past";
 
@@ -42,12 +38,13 @@ export function ScheduleList({
   onEdit,
   filtersActive = false,
 }: ScheduleListProps) {
+  const { t, locale } = useI18n();
   const [pages, setPages] = useState<Record<SectionId, number>>(INITIAL_PAGES);
 
   if (items.length === 0) {
     return (
       <p className="schedule-empty">
-        {filtersActive ? "No items match your filters." : "No milestones or deadlines yet."}
+        {filtersActive ? t("schedule.emptyFiltered") : t("schedule.empty")}
       </p>
     );
   }
@@ -59,14 +56,14 @@ export function ScheduleList({
     items: ScheduleItem[];
     overdue: boolean;
   }> = [
-    { id: "overdue", title: "Overdue", items: groups.overdue, overdue: true },
-    { id: "upcoming", title: "Upcoming", items: groups.upcoming, overdue: false },
-    { id: "past", title: "Past", items: groups.past, overdue: false },
+    { id: "overdue", title: t("schedule.group.overdue"), items: groups.overdue, overdue: true },
+    { id: "upcoming", title: t("schedule.group.upcoming"), items: groups.upcoming, overdue: false },
+    { id: "past", title: t("schedule.group.past"), items: groups.past, overdue: false },
   ];
   const sections = allSections.filter((section) => section.items.length > 0);
 
   return (
-    <section className="schedule-list" aria-label="Schedule list">
+    <section className="schedule-list" aria-label={t("schedule.list")}>
       {sections.map((section) => {
         const current = paginate(section.items, pages[section.id]);
         return (
@@ -84,14 +81,18 @@ export function ScheduleList({
                 >
                   <div className="schedule-item-main">
                     <span className={`schedule-kind schedule-kind-${item.kind}`}>
-                      {KIND_LABEL[item.kind]}
+                      {t(
+                        item.kind === "milestone"
+                          ? "schedule.kind.milestone"
+                          : "schedule.kind.deadline",
+                      )}
                     </span>
                     <span className="schedule-item-title">{item.title}</span>
                     <time
                       className="schedule-item-date"
                       dateTime={new Date(item.dueAt).toISOString()}
                     >
-                      {formatDate(item.dueAt)}
+                      {formatDate(item.dueAt, locale)}
                     </time>
                   </div>
                   {item.description ? (
@@ -100,7 +101,7 @@ export function ScheduleList({
                   {canWrite ? (
                     <div className="schedule-item-actions">
                       <Button type="button" variant="secondary" onClick={() => onEdit?.(item)}>
-                        Edit
+                        {t("common.edit")}
                       </Button>
                       <DeleteScheduleItem
                         projectId={projectId}
@@ -113,7 +114,7 @@ export function ScheduleList({
               ))}
             </ul>
             <SchedulePagination
-              label={`${section.title} pagination`}
+              label={t("schedule.pagination", { group: section.title })}
               page={current.page}
               totalPages={current.totalPages}
               onPageChange={(page) => setPages((previous) => ({ ...previous, [section.id]: page }))}

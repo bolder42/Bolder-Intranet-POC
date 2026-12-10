@@ -158,7 +158,7 @@ Each user can adjust their own profile:
 
 Changes apply to the signed-in user only — there is no way to read or edit another user's profile (`GET/PATCH /api/users/me`).
 
-**Language:** the page shows a language switch with English and Portuguese. **English is the only implemented locale.** The Portuguese button exists but does not change anything yet. Whoever implements i18n later must wire that button to the chosen translation library, persist the user's choice, and translate the app copy (currently hardcoded English).
+**Language:** the page shows a language switch with English and Portuguese. English is the default for new accounts. The selected language is stored on the account (`users.locale`) and is applied to the whole app — navigation, pages, forms, dates and error messages. The choice is persisted only when the user clicks **Save changes**, not when the language button is clicked. Signed-out visitors on the auth pages see English because the language is account-scoped.
 
 Always belongs to a signed-in user — it is not standalone.
 

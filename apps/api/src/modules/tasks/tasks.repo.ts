@@ -30,6 +30,7 @@ const ASSIGNEE_COLUMNS = {
   email: users.email,
   role: users.role,
   image: users.image,
+  locale: users.locale,
 } as const;
 
 /** Event columns returned by the audit-trail read. */

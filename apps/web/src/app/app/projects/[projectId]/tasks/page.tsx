@@ -2,6 +2,7 @@ import { KanbanBoard } from "@/components/tasks/kanban-board";
 import type { BoardMember } from "@/components/tasks/task-types";
 import type { TaskListItem } from "@/components/tasks/task-types";
 import { api, getAuthHeaders } from "@/lib/api";
+import { getI18n } from "@/lib/i18n/server";
 
 export interface TasksPageProps {
   params: Promise<{ projectId: string }>;
@@ -15,6 +16,7 @@ export default async function TasksPage({ params }: TasksPageProps) {
   const { projectId } = await params;
 
   try {
+    const { t } = await getI18n();
     const headers = await getAuthHeaders();
     const [tasksResponse, membersResponse] = await Promise.all([
       api.api.tasks[":projectId"].$get({ param: { projectId } }, { headers }),
@@ -23,11 +25,11 @@ export default async function TasksPage({ params }: TasksPageProps) {
 
     if (!tasksResponse.ok || !membersResponse.ok) {
       return (
-        <section aria-label="Tasks board">
-          <h1>Tasks</h1>
-          <p role="alert">Tasks are unavailable or you do not have access.</p>
+        <section aria-label={t("tasks.board")}>
+          <h1>{t("tasks.title")}</h1>
+          <p role="alert">{t("tasks.errors.unavailable")}</p>
           <p>
-            <a href={`/app/projects/${projectId}/tasks`}>Try again</a>
+            <a href={`/app/projects/${projectId}/tasks`}>{t("common.tryAgain")}</a>
           </p>
         </section>
       );
@@ -44,12 +46,13 @@ export default async function TasksPage({ params }: TasksPageProps) {
       />
     );
   } catch {
+    const { t } = await getI18n();
     return (
-      <section aria-label="Tasks board">
-        <h1>Tasks</h1>
-        <p role="alert">Unable to load tasks. Check the API connection.</p>
+      <section aria-label={t("tasks.board")}>
+        <h1>{t("tasks.title")}</h1>
+        <p role="alert">{t("tasks.errors.connection")}</p>
         <p>
-          <a href={`/app/projects/${projectId}/tasks`}>Try again</a>
+          <a href={`/app/projects/${projectId}/tasks`}>{t("common.tryAgain")}</a>
         </p>
       </section>
     );

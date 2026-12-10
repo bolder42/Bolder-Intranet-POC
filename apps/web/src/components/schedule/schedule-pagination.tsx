@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui";
 
+import { useI18n } from "@/lib/i18n";
+
 export interface SchedulePaginationProps {
   /** Accessible name for this pagination control (one per list group). */
   label: string;
@@ -20,6 +22,8 @@ export function SchedulePagination({
   totalPages,
   onPageChange,
 }: SchedulePaginationProps) {
+  const { t } = useI18n();
+
   if (totalPages <= 1) return null;
 
   return (
@@ -30,10 +34,10 @@ export function SchedulePagination({
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
-        Previous
+        {t("common.previous")}
       </Button>
       <span className="schedule-pagination-status" aria-live="polite">
-        Page {page} of {totalPages}
+        {t("common.pageOf", { page, total: totalPages })}
       </span>
       <Button
         type="button"
@@ -41,7 +45,7 @@ export function SchedulePagination({
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
-        Next
+        {t("common.next")}
       </Button>
     </nav>
   );

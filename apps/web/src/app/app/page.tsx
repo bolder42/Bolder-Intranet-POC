@@ -1,7 +1,7 @@
 import type { HomeSummary, Project } from "@bolder/shared";
 import { HomePerformanceSchema, type HomePerformance } from "@bolder/shared";
-import { ProjectPerformance } from "@/components/home/project-performance";
 import { InvitationsWidget } from "@/components/home/invitations-widget";
+import { ProjectPerformance } from "@/components/home/project-performance";
 
 import { auth } from "@/auth";
 import {
@@ -12,6 +12,7 @@ import {
   TasksWidget,
 } from "@/components/home";
 import { api, getAuthHeaders } from "@/lib/api";
+import { getI18n } from "@/lib/i18n/server";
 
 /**
  * HOME working stub.
@@ -22,62 +23,9 @@ import { api, getAuthHeaders } from "@/lib/api";
  *
  * TODO: replace the mock fallback with real data once the API is running.
  */
-const MOCK_SUMMARY: HomeSummary = {
-  projectCount: 3,
-  taskCount: 7,
-  overdueTaskCount: 2,
-  recentWiki: [
-    {
-      id: 1,
-      projectId: 1,
-      title: "Onboarding guide",
-      content:
-        "Welcome to Bolder! This guide covers the basics of navigating the intranet, finding projects, and contributing to the wiki.",
-      authorId: null,
-      updatedAt: Date.now(),
-    },
-    {
-      id: 2,
-      projectId: 1,
-      title: "Architecture decisions",
-      content:
-        "A living record of the technical choices behind the intranet POC, including the three UI shells and module boundaries.",
-      authorId: null,
-      updatedAt: Date.now(),
-    },
-    {
-      id: 3,
-      projectId: 2,
-      title: "Q4 roadmap",
-      content: "",
-      authorId: null,
-      updatedAt: Date.now(),
-    },
-  ],
-  upcomingDeadlines: [],
-};
-
-const MOCK_PROJECTS: Project[] = [
-  {
-    id: 1,
-    name: "Bolder Intranet",
-    description: "Company intranet POC.",
-    createdBy: null,
-    deadline: null,
-    createdAt: Date.now(),
-  },
-  {
-    id: 2,
-    name: "Website Refresh",
-    description: "Marketing site refresh.",
-    createdBy: null,
-    deadline: null,
-    createdAt: Date.now(),
-  },
-];
-
 export default async function HomePage() {
   const session = await auth();
+  const { t } = await getI18n();
   const me = session?.user;
   const isLeadership = me?.role === "tech_lead" || me?.role === "admin";
   let performance: HomePerformance | null = null;
@@ -94,7 +42,59 @@ export default async function HomePage() {
     }
   }
 
-  let summary = MOCK_SUMMARY;
+  const mockProjects: Project[] = [
+    {
+      id: 1,
+      name: "Bolder Intranet",
+      description: t("home.mock.intranetDescription"),
+      createdBy: null,
+      deadline: null,
+      createdAt: Date.now(),
+    },
+    {
+      id: 2,
+      name: "Website Refresh",
+      description: t("home.mock.websiteDescription"),
+      createdBy: null,
+      deadline: null,
+      createdAt: Date.now(),
+    },
+  ];
+
+  const fallbackSummary: HomeSummary = {
+    projectCount: 3,
+    taskCount: 7,
+    overdueTaskCount: 2,
+    recentWiki: [
+      {
+        id: 1,
+        projectId: 1,
+        title: t("home.mock.onboarding.title"),
+        content: t("home.mock.onboarding.content"),
+        authorId: null,
+        updatedAt: Date.now(),
+      },
+      {
+        id: 2,
+        projectId: 1,
+        title: t("home.mock.architecture.title"),
+        content: t("home.mock.architecture.content"),
+        authorId: null,
+        updatedAt: Date.now(),
+      },
+      {
+        id: 3,
+        projectId: 2,
+        title: t("home.mock.roadmap.title"),
+        content: "",
+        authorId: null,
+        updatedAt: Date.now(),
+      },
+    ],
+    upcomingDeadlines: [],
+  };
+
+  let summary = fallbackSummary;
   let isMock = true;
 
   try {
@@ -111,7 +111,7 @@ export default async function HomePage() {
     // Backend not reachable during POC development — keep mock data.
   }
 
-  let projects = MOCK_PROJECTS;
+  let projects = mockProjects;
   try {
     const headers = await getAuthHeaders();
     const response = await api.api.projects.$get({}, { headers });
@@ -127,7 +127,7 @@ export default async function HomePage() {
   return (
     <>
       <section className="dashboard">
-        <DashboardHeader userName={me?.name ?? me?.email ?? "there"} />
+        <DashboardHeader userName={me?.name ?? me?.email ?? t("home.guest")} />
 
         <QuickLinksCallout />
 
@@ -147,7 +147,7 @@ export default async function HomePage() {
 
         {isMock ? (
           <p className="dashboard-meta" style={{ marginTop: 48 }}>
-            Showing mock data — the API is not connected yet.
+            {t("home.showingMockData")}
           </p>
         ) : null}
       </section>

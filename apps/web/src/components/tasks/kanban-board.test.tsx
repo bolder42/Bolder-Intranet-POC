@@ -30,8 +30,26 @@ function task(overrides: Partial<TaskListItem> & { id: number; title: string }):
 }
 
 const members: BoardMember[] = [
-  { user: { id: 1, name: "Ada Lovelace", email: "ada@bolder.local", role: "dev", image: null } },
-  { user: { id: 2, name: "Grace Hopper", email: "grace@bolder.local", role: "dev", image: null } },
+  {
+    user: {
+      id: 1,
+      name: "Ada Lovelace",
+      email: "ada@bolder.local",
+      role: "dev",
+      image: null,
+      locale: "en",
+    },
+  },
+  {
+    user: {
+      id: 2,
+      name: "Grace Hopper",
+      email: "grace@bolder.local",
+      role: "dev",
+      image: null,
+      locale: "en",
+    },
+  },
 ];
 
 // Ids deliberately differ from the per-project numbers the board shows:
@@ -85,7 +103,7 @@ describe("KanbanBoard", () => {
     expect(within(column("Doing")).getByText("Build the board")).toBeInTheDocument();
     expect(within(column("Done")).getByText("Ship the demo")).toBeInTheDocument();
 
-    expect(screen.getByLabelText("1 tasks in To Do")).toHaveTextContent("1");
+    expect(screen.getByLabelText("1 task in To Do")).toHaveTextContent("1");
     expect(screen.getByLabelText("0 tasks in Backlog")).toHaveTextContent("0");
     expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
     expect(screen.getByText(/0 backlog.*1 to do.*1 doing.*1 done/)).toBeInTheDocument();
@@ -99,7 +117,7 @@ describe("KanbanBoard", () => {
     ]);
 
     expect(within(column("Backlog")).getByText("Someday idea")).toBeInTheDocument();
-    expect(screen.getByLabelText("1 tasks in Backlog")).toHaveTextContent("1");
+    expect(screen.getByLabelText("1 task in Backlog")).toHaveTextContent("1");
     expect(screen.getByText(/1 backlog.*1 to do.*1 doing.*1 done/)).toBeInTheDocument();
   });
 

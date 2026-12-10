@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { api, getAuthHeaders } from "@/lib/api";
+import { getI18n } from "@/lib/i18n/server";
 
 import { ProjectHeader } from "@/components/shell/project-header";
 import { ProjectNav } from "@/components/shell/project-nav";
@@ -18,15 +19,16 @@ export interface ProjectLayoutProps {
  */
 export default async function ProjectLayout({ children, params }: ProjectLayoutProps) {
   const { projectId } = await params;
+  const { t } = await getI18n();
   try {
     const headers = await getAuthHeaders();
     const response = await api.api.projects[":projectId"].$get(
       { param: { projectId } },
       { headers },
     );
-    if (!response.ok) return <p role="alert">Project unavailable or access denied.</p>;
+    if (!response.ok) return <p role="alert">{t("shell.projectUnavailable")}</p>;
   } catch {
-    return <p role="alert">Unable to load this project. Check the API connection.</p>;
+    return <p role="alert">{t("shell.projectConnection")}</p>;
   }
 
   return (

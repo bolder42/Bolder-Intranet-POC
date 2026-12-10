@@ -1,11 +1,19 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
+
 import type { ScheduleKindFilter } from "./format";
 
-const KIND_OPTIONS: Array<{ value: ScheduleKindFilter; label: string }> = [
-  { value: "all", label: "All types" },
-  { value: "milestone", label: "Milestones" },
-  { value: "deadline", label: "Deadlines" },
+const KIND_OPTIONS: Array<{
+  value: ScheduleKindFilter;
+  labelKey:
+    | "schedule.filter.all"
+    | "schedule.kind.milestones"
+    | "schedule.kind.deadlines";
+}> = [
+  { value: "all", labelKey: "schedule.filter.all" },
+  { value: "milestone", labelKey: "schedule.kind.milestones" },
+  { value: "deadline", labelKey: "schedule.kind.deadlines" },
 ];
 
 export interface ScheduleFiltersProps {
@@ -25,9 +33,11 @@ export function ScheduleFilters({
   onKindChange,
   onQueryChange,
 }: ScheduleFiltersProps) {
+  const { t } = useI18n();
+
   return (
     <div className="schedule-filters">
-      <div className="schedule-filter-kinds" role="group" aria-label="Filter by type">
+      <div className="schedule-filter-kinds" role="group" aria-label={t("schedule.filter.label")}>
         {KIND_OPTIONS.map((option) => (
           <button
             key={option.value}
@@ -36,7 +46,7 @@ export function ScheduleFilters({
             aria-pressed={kind === option.value}
             onClick={() => onKindChange(option.value)}
           >
-            {option.label}
+            {t(option.labelKey)}
           </button>
         ))}
       </div>
@@ -44,8 +54,8 @@ export function ScheduleFilters({
       <input
         type="search"
         className="schedule-filter-search"
-        aria-label="Search schedule items"
-        placeholder="Search items…"
+        aria-label={t("schedule.search.label")}
+        placeholder={t("schedule.search.placeholder")}
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
       />

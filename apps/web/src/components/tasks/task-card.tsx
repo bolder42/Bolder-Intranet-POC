@@ -4,8 +4,9 @@ import { useRef } from "react";
 import type { TaskStatus } from "@bolder/shared";
 
 import type { TaskListItem } from "./task-types";
-import { PRIORITY_LABELS, STATUS_COLUMNS } from "./task-utils";
+import { priorityLabel, STATUS_COLUMNS } from "./task-utils";
 import { UserAvatar } from "@/components/user/user-avatar";
+import { useI18n } from "@/lib/i18n";
 
 export interface TaskCardProps {
   task: TaskListItem;
@@ -27,6 +28,7 @@ export interface TaskCardProps {
  * the same move as drag-and-drop.
  */
 export function TaskCard({ task, number, dragging, onDragStart, onMove, onOpen }: TaskCardProps) {
+  const { t } = useI18n();
   const priority = task.priority ?? "medium";
   // A finished drag must not be read as a click, or dropping a card would
   // open the detail view on top of the board.
@@ -60,7 +62,7 @@ export function TaskCard({ task, number, dragging, onDragStart, onMove, onOpen }
             <span
               className="task-card-assignees"
               role="img"
-              aria-label={`Assigned to ${task.assignee.name}`}
+              aria-label={t("tasks.card.assignedTo", { name: task.assignee.name })}
               title={task.assignee.name}
             >
               <UserAvatar name={task.assignee.name} image={task.assignee.image} size={27} />
@@ -84,17 +86,19 @@ export function TaskCard({ task, number, dragging, onDragStart, onMove, onOpen }
           →
         </span>
       </h3>
-      <span className={`task-priority task-priority-${priority}`}>{PRIORITY_LABELS[priority]}</span>
+      <span className={`task-priority task-priority-${priority}`}>
+        {priorityLabel(priority, t)}
+      </span>
       <label className="task-card-move" onClick={(event) => event.stopPropagation()}>
-        <span>Move to</span>
+        <span>{t("tasks.card.moveTo")}</span>
         <select
-          aria-label={`Move ${task.title} to another stage`}
+          aria-label={t("tasks.card.moveLabel", { title: task.title })}
           value={task.status}
           onChange={(event) => onMove(task.id, event.target.value as TaskStatus)}
         >
           {STATUS_COLUMNS.map((column) => (
             <option key={column.key} value={column.key}>
-              {column.label}
+              {t(column.labelKey)}
             </option>
           ))}
         </select>

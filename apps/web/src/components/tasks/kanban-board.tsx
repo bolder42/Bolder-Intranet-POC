@@ -12,6 +12,7 @@ import type { TaskFormValues } from "./task-form";
 import { TaskForm } from "./task-form";
 import { TaskCard } from "./task-card";
 import { TaskDetail } from "./task-detail";
+import { useI18n } from "@/lib/i18n";
 import "./kanban.css";
 
 export interface KanbanBoardProps {
@@ -47,6 +48,7 @@ function valuesToCreatePayload(values: TaskFormValues, status: TaskStatus) {
  * click further, from the detail view's "Edit task" button.
  */
 export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardProps) {
+  const { t } = useI18n();
   const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -101,7 +103,7 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
       setTasks((prev) => prev.map((task) => (task.id === taskId ? updated : task)));
     } catch {
       setTasks(snapshot);
-      setError("Could not move the task. It was put back where it was.");
+      setError(t("tasks.errors.move"));
     }
   }
 
@@ -111,7 +113,7 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
     try {
       setTasks(await listTasks(projectId));
     } catch {
-      setError("Could not load tasks. Check your connection and try again.");
+      setError(t("tasks.errors.load"));
     } finally {
       setRefreshing(false);
     }
@@ -125,7 +127,7 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
       setTasks((prev) => [...prev, created]);
       setDialog(null);
     } catch {
-      setError("Could not create the task. Please try again.");
+      setError(t("tasks.errors.create"));
     } finally {
       setSaving(false);
     }
@@ -145,7 +147,7 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
       setTasks((prev) => prev.map((task) => (task.id === taskId ? updated : task)));
       setDialog(null);
     } catch {
-      setError("Could not save the task. Please try again.");
+      setError(t("tasks.errors.save"));
     } finally {
       setSaving(false);
     }
@@ -159,24 +161,28 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
       setTasks((prev) => prev.filter((task) => task.id !== taskId));
       setDialog(null);
     } catch {
-      setError("Could not delete the task. Please try again.");
+      setError(t("tasks.errors.delete"));
     } finally {
       setDeleting(false);
     }
   }
 
   const dialogTitle =
-    dialog?.mode === "create" ? "Create task" : dialog?.mode === "detail" ? "Task details" : "Edit task";
+    dialog?.mode === "create"
+      ? t("tasks.createTitle")
+      : dialog?.mode === "detail"
+        ? t("tasks.detailsTitle")
+        : t("tasks.editTitle");
 
   return (
-    <section className="kanban" aria-label="Tasks board">
+    <section className="kanban" aria-label={t("tasks.board")}>
       <div className="kanban-top">
         <div>
-          <h1>Tasks</h1>
-          <p className="kanban-sub">Track work across four simple stages.</p>
+          <h1>{t("tasks.title")}</h1>
+          <p className="kanban-sub">{t("tasks.subtitle")}</p>
         </div>
         <Button type="button" onClick={() => setDialog({ mode: "create", status: "todo" })}>
-          New task
+          {t("tasks.new")}
         </Button>
       </div>
 
@@ -184,20 +190,22 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
         <div className="kanban-error" role="alert">
           <p>{error}</p>
           <Button type="button" variant="secondary" onClick={handleRefresh} disabled={refreshing}>
-            {refreshing ? "Retrying…" : "Try again"}
+            {refreshing ? t("common.retrying") : t("common.tryAgain")}
           </Button>
         </div>
       ) : null}
 
-      <div className="kanban-summary" aria-label="Progress summary">
+      <div className="kanban-summary" aria-label={t("tasks.summary.aria")}>
         <p className="kanban-summary-text">
-          <strong>
-            {counts.done} of {counts.total} done
-          </strong>
+          <strong>{t("tasks.summary.doneOf", { done: counts.done, total: counts.total })}</strong>
           <span aria-hidden="true"> · </span>
           <span>
-            {groups.backlog.length} backlog · {groups.todo.length} to do · {groups.doing.length} doing ·{" "}
-            {groups.done.length} done
+            {t("tasks.summary.breakdown", {
+              backlog: groups.backlog.length,
+              todo: groups.todo.length,
+              doing: groups.doing.length,
+              done: groups.done.length,
+            })}
           </span>
         </p>
         <div
@@ -206,7 +214,7 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={counts.percent}
-          aria-label={`${counts.percent} percent complete`}
+          aria-label={t("tasks.progressLabel", { percent: counts.percent })}
         >
           <div className="kanban-progress-fill" style={{ width: `${counts.percent}%` }} />
         </div>
@@ -214,17 +222,18 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
 
       {refreshing ? (
         <p className="kanban-loading" role="status">
-          Loading tasks…
+          {t("tasks.loading")}
         </p>
       ) : null}
 
       <div className="kanban-columns">
         {STATUS_COLUMNS.map((column) => {
           const columnTasks = groups[column.key];
+          const columnLabel = t(column.labelKey);
           return (
             <section
               key={column.key}
-              aria-label={column.label}
+              aria-label={columnLabel}
               className={`kanban-column kanban-column-${column.key}${
                 dropTarget === column.key ? " kanban-column-drop" : ""
               }`}
@@ -244,14 +253,27 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
             >
               <header className="kanban-column-head">
                 <span className={`kanban-dot kanban-dot-${column.key}`} aria-hidden="true" />
-                <h2>{column.label}</h2>
-                <span className="kanban-count" aria-label={`${columnTasks.length} tasks in ${column.label}`}>
+                <h2>{columnLabel}</h2>
+                <span
+                  className="kanban-count"
+                  aria-label={
+                    columnTasks.length === 1
+                      ? t("tasks.column.countOne", {
+                          count: columnTasks.length,
+                          column: columnLabel,
+                        })
+                      : t("tasks.column.countOther", {
+                          count: columnTasks.length,
+                          column: columnLabel,
+                        })
+                  }
+                >
                   {columnTasks.length}
                 </span>
                 <button
                   type="button"
                   className="kanban-add"
-                  aria-label={`Add a task to ${column.label}`}
+                  aria-label={t("tasks.column.add", { column: columnLabel })}
                   onClick={() => setDialog({ mode: "create", status: column.key })}
                 >
                   +
@@ -259,7 +281,7 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
               </header>
               <div className="kanban-cards">
                 {columnTasks.length === 0 ? (
-                  <p className="kanban-empty">No tasks yet.</p>
+                  <p className="kanban-empty">{t("tasks.empty")}</p>
                 ) : (
                   columnTasks.map((task) => (
                     <TaskCard
@@ -295,9 +317,9 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
             {dialog.mode === "create" ? (
               <TaskForm
                 key="create"
-                heading="New task"
+                heading={t("tasks.createHeading")}
                 members={members}
-                submitLabel="Create task"
+                submitLabel={t("tasks.submitCreate")}
                 pending={saving}
                 serverError={null}
                 onSubmit={(values) => void handleCreate(values, dialog.status)}
@@ -313,9 +335,9 @@ export function KanbanBoard({ projectId, initialTasks, members }: KanbanBoardPro
             ) : editingTask ? (
               <TaskForm
                 key={editingTask.id}
-                heading="Edit task"
+                heading={t("tasks.editHeading")}
                 members={members}
-                submitLabel="Save changes"
+                submitLabel={t("tasks.submitSave")}
                 pending={saving}
                 serverError={null}
                 initial={{

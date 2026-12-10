@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 
 import { Providers } from '@/components/providers';
+import { getI18n } from '@/lib/i18n/server';
 
 import './globals.css';
 
@@ -12,10 +13,13 @@ const inter = Inter({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: 'Bolder Intranet',
-  description: 'Corporate intranet POC — knowledge and project tracking.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: t('metadata.title'),
+    description: t('metadata.description'),
+  };
+}
 
 /**
  * Blocking inline script that sets the theme attribute before first paint.
@@ -36,14 +40,16 @@ const themeInitScript = `
 })();
 `;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { locale, htmlLang } = await getI18n();
+
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang={htmlLang} className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers locale={locale}>{children}</Providers>
       </body>
     </html>
   );

@@ -15,6 +15,8 @@ export const users = sqliteTable("users", {
   role: text("role", { enum: ["dev", "tech_lead", "admin"] })
     .notNull()
     .default("dev"),
+  /** Interface language chosen by the account (EN/PT); default English. */
+  locale: text("locale", { enum: ["en", "pt"] }).notNull().default("en"),
   createdAt: integer("created_at", { mode: "number" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),

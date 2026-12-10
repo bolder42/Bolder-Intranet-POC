@@ -9,6 +9,7 @@ function toProfile(user: User): UserProfile {
     name: user.name,
     role: user.role,
     image: user.image,
+    locale: user.locale,
   };
 }
 
@@ -26,9 +27,10 @@ export function getProfile(userId: number): UserProfile {
  * keys absent from the input are left untouched.
  */
 export function updateProfile(userId: number, input: UpdateMeInput): UserProfile {
-  const patch: { name?: string; image?: string | null } = {};
+  const patch: { name?: string; image?: string | null; locale?: "en" | "pt" } = {};
   if (input.name !== undefined) patch.name = input.name;
   if (input.image !== undefined) patch.image = input.image === "" ? null : input.image;
+  if (input.locale !== undefined) patch.locale = input.locale;
 
   const updated = usersRepo.updateMe(userId, patch);
   if (!updated) {

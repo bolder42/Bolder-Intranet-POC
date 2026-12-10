@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { getI18n } from "@/lib/i18n/server";
 import { api, getAuthHeaders } from "@/lib/api";
 
 export interface ProjectHeaderProps {
@@ -11,7 +12,8 @@ export interface ProjectHeaderProps {
  * Fetches through the typed Hono RPC client (never the DB — locked decision #6).
  */
 export async function ProjectHeader({ projectId }: ProjectHeaderProps) {
-  let name = `Project ${projectId}`;
+  const { t } = await getI18n();
+  let name = t("shell.projectFallback", { id: projectId });
 
   try {
     const headers = await getAuthHeaders();
@@ -32,7 +34,7 @@ export async function ProjectHeader({ projectId }: ProjectHeaderProps) {
   return (
     <header className="project-header">
       <Link href="/app/projects" className="project-back">
-        &larr; All projects
+        &larr; {t("shell.backToProjects")}
       </Link>
       <h1 className="project-title">{name}</h1>
     </header>

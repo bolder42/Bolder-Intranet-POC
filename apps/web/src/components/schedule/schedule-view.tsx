@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ScheduleItem } from "@bolder/shared";
 import { Button } from "@/components/ui";
 
+import { useI18n } from "@/lib/i18n";
 import { filterScheduleItems, type ScheduleKindFilter } from "./format";
 import { ScheduleCalendar } from "./schedule-calendar";
 import { ScheduleFilters } from "./schedule-filters";
@@ -23,6 +24,7 @@ export interface ScheduleViewProps {
  * composes the calendar, list and form. The server component only passes data.
  */
 export function ScheduleView({ projectId, items, today, canWrite }: ScheduleViewProps) {
+  const { t } = useI18n();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ScheduleItem | null>(null);
   const [defaultDate, setDefaultDate] = useState<string | undefined>(undefined);
@@ -62,7 +64,7 @@ export function ScheduleView({ projectId, items, today, canWrite }: ScheduleView
         />
         {canWrite ? (
           <Button type="button" onClick={() => startCreate()}>
-            New item
+            {t("schedule.newItem")}
           </Button>
         ) : null}
       </div>

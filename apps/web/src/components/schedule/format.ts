@@ -1,5 +1,12 @@
 import type { ScheduleItem } from "@bolder/shared";
 
+import type { Locale } from "@/lib/i18n/config";
+import { translate } from "@/lib/i18n/translate";
+
+function localeTag(locale: Locale | undefined): string {
+  return locale === "pt" ? "pt-BR" : "en-GB";
+}
+
 /** Formats a timestamp as a `yyyy-mm-dd` key in UTC. */
 export function toDateKey(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
@@ -11,18 +18,21 @@ export function toMonthKey(ms: number): string {
 }
 
 /** Human-readable calendar date, always rendered in UTC. */
-export function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString("en-GB", { timeZone: "UTC" });
+export function formatDate(ms: number, locale?: Locale): string {
+  return new Date(ms).toLocaleDateString(localeTag(locale), { timeZone: "UTC" });
 }
 
 /** Human-readable month label, e.g. `November 2026`. */
-export function formatMonth(month: string): string {
+export function formatMonth(month: string, locale?: Locale): string {
   const [year, monthNumber] = month.split("-").map(Number);
-  return new Date(Date.UTC(year ?? 0, (monthNumber ?? 1) - 1, 1)).toLocaleDateString("en-GB", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  });
+  return new Date(Date.UTC(year ?? 0, (monthNumber ?? 1) - 1, 1)).toLocaleDateString(
+    localeTag(locale),
+    {
+      timeZone: "UTC",
+      month: "long",
+      year: "numeric",
+    },
+  );
 }
 
 /** Returns the `yyyy-mm` key `delta` months away from `month`. */
@@ -153,12 +163,16 @@ export function isDeadlineOverdue(deadline: number, today: string): boolean {
 }
 
 /** Human-readable countdown, e.g. `12 days left`, `due today`, `3 days overdue`. */
-export function formatDeadlineRemaining(deadline: number, today: string): string {
+export function formatDeadlineRemaining(
+  deadline: number,
+  today: string,
+  locale?: Locale,
+): string {
   const days = deadlineDays(deadline, today);
 
-  if (days === 0) return "due today";
-  if (days === 1) return "1 day left";
-  if (days > 1) return `${days} days left`;
-  if (days === -1) return "1 day overdue";
-  return `${Math.abs(days)} days overdue`;
+  if (days === 0) return translate(locale ?? "en", "schedule.deadline.today");
+  if (days === 1) return translate(locale ?? "en", "schedule.deadline.oneDayLeft");
+  if (days > 1) return translate(locale ?? "en", "schedule.deadline.daysLeft", { count: days });
+  if (days === -1) return translate(locale ?? "en", "schedule.deadline.oneDayOverdue");
+  return translate(locale ?? "en", "schedule.deadline.daysOverdue", { count: Math.abs(days) });
 }

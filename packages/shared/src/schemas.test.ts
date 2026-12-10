@@ -50,6 +50,7 @@ describe("auth schemas", () => {
         email: "x@y.co",
         role: "dev",
         image: "https://x.co/a.png",
+        locale: "en",
       }).success,
     ).toBe(true);
   });
@@ -114,6 +115,7 @@ describe("user profile schemas", () => {
         name: "Ada",
         role: "dev",
         image: null,
+        locale: "pt",
       }).success,
     ).toBe(true);
   });

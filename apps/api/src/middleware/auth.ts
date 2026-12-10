@@ -36,6 +36,7 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
     email: user.email,
     name: user.name,
     role: user.role,
+    locale: user.locale,
   });
 
   await next();

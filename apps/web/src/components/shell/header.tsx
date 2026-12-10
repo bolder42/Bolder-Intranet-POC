@@ -1,8 +1,12 @@
+'use client';
+
 import Link from 'next/link';
+
+import { UserAvatar } from '@/components/user/user-avatar';
+import { useI18n } from '@/lib/i18n';
 
 import { SidebarToggle } from './sidebar-toggle';
 import { ThemeToggle } from './theme-toggle';
-import { UserAvatar } from '@/components/user/user-avatar';
 
 export interface HeaderUser {
   name?: string | null;
@@ -23,13 +27,15 @@ export interface HeaderProps {
  * toolbar menu.
  */
 export function Header({ collapsed, onToggleSidebar, breadcrumbs, user }: HeaderProps) {
+  const { t } = useI18n();
+
   return (
     <header className="app-header">
       <div className="app-header-left">
         <SidebarToggle collapsed={collapsed} onToggle={onToggleSidebar} />
         <div className="app-header-breadcrumbs">
           {breadcrumbs && breadcrumbs.length > 0 ? (
-            <nav aria-label="Breadcrumb">
+            <nav aria-label={t('shell.breadcrumb')}>
               {breadcrumbs.map((crumb, index) => (
                 <span key={`${crumb}-${index}`} className="breadcrumb">
                   {crumb}
@@ -42,8 +48,16 @@ export function Header({ collapsed, onToggleSidebar, breadcrumbs, user }: Header
 
       <div className="app-header-actions">
         <ThemeToggle />
-        <Link href="/app/settings" className="header-settings-link" aria-label="Open settings">
-          <UserAvatar name={user?.name ?? 'User'} image={user?.image ?? null} size={40} />
+        <Link
+          href="/app/settings"
+          className="header-settings-link"
+          aria-label={t('shell.openSettings')}
+        >
+          <UserAvatar
+            name={user?.name ?? t('shell.fallbackUser')}
+            image={user?.image ?? null}
+            size={40}
+          />
         </Link>
       </div>
     </header>

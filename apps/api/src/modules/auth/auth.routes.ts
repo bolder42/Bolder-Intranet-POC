@@ -14,6 +14,7 @@ function toPublic(user: User): UserPublic {
     email: user.email,
     role: user.role,
     image: user.image,
+    locale: user.locale,
   };
 }
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n';
+
 import { PanelLeftIcon } from './icons';
 
 export interface SidebarToggleProps {
@@ -15,11 +17,13 @@ export interface SidebarToggleProps {
  * and disappeared with the sidebar on collapse, leaving no way to reopen).
  */
 export function SidebarToggle({ collapsed, onToggle }: SidebarToggleProps) {
+  const { t } = useI18n();
+
   return (
     <button
       type="button"
       className="sidebar-toggle"
-      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
       aria-expanded={!collapsed}
       onClick={onToggle}
     >

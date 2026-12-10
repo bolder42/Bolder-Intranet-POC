@@ -16,6 +16,7 @@ interface Profile {
   name: string;
   role: string;
   image: string | null;
+  locale: "en" | "pt";
 }
 
 beforeEach(async () => {
@@ -74,7 +75,22 @@ describe("users module (profile)", () => {
       name: "Ada Lovelace",
       role: "dev",
       image: null,
+      locale: "en",
     });
+  });
+
+  it("persists the account language", async () => {
+    const { status, user } = await patchMe({ locale: "pt" });
+    expect(status).toBe(200);
+    expect(user?.locale).toBe("pt");
+
+    const again = await getMe();
+    expect(again.user?.locale).toBe("pt");
+  });
+
+  it("rejects an unsupported language with 422", async () => {
+    const { status } = await patchMe({ locale: "fr" });
+    expect(status).toBe(422);
   });
 
   it("updates the display name and persists it", async () => {

@@ -13,11 +13,12 @@ export const usersRepo = {
   /** Persists only the keys present in `patch`; returns the updated row. */
   updateMe(
     id: number,
-    patch: { name?: string; image?: string | null },
+    patch: { name?: string; image?: string | null; locale?: "en" | "pt" },
   ) {
-    const set: { name?: string; image?: string | null } = {};
+    const set: { name?: string; image?: string | null; locale?: "en" | "pt" } = {};
     if (patch.name !== undefined) set.name = patch.name;
     if (patch.image !== undefined) set.image = patch.image;
+    if (patch.locale !== undefined) set.locale = patch.locale;
     if (Object.keys(set).length === 0) return this.findById(id);
     return getDb().update(users).set(set).where(eq(users.id, id)).returning().get();
   },

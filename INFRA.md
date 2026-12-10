@@ -90,6 +90,7 @@ Zod / Hono / etc. across the workspace.
             ├── auth.ts          # Node Auth.js config + Credentials
             ├── middleware.ts    # route protection
             ├── lib/api.ts       # Hono RPC client (typed end-to-end)
+            ├── lib/i18n/        # locale dictionaries + provider/hook
             ├── components/      # shell + ui + providers
             └── app/
                 ├── layout.tsx                # ROOT (html/body, providers)
@@ -391,3 +392,16 @@ Demo login (after seeding): `admin@bolder.local` / `admin123`.
 - Each group heading shows its total item count (not the page count). When filters hide every item, the list renders `No items match your filters.`; with no data at all it keeps `No milestones or deadlines yet.`
 - Delete requires inline confirmation (`Delete` → `Delete “{title}”?` → `Confirm` / `Cancel`), mirroring Project Overview. Cancelling never submits the action.
 - The deadline banner stays read-only and now adds a UTC countdown (`12 days left`, `due today`, `3 days overdue`) via `formatDeadlineRemaining`; `isDeadlineOverdue` marks past deadlines with `.schedule-deadline-overdue`. No API, schema or migration changes.
+
+## Internationalization (i18n) contract
+
+- Supported languages are `en` (default) and `pt`, defined once in `packages/shared/src/locale.ts` (`LOCALES`, `Locale`, `DEFAULT_LOCALE`, `isLocale`). Adding a language means extending that enum, the `users.locale` column enum, and the dictionaries.
+- The account language lives in `users.locale`. It is part of `UserProfile`, `UserPublic` and the Auth.js session (`token.locale` / `session.user.locale`). The database is the source of truth; the JWT mirrors it so the root layout can render the right language immediately.
+- `PATCH /api/users/me` accepts `locale` (`en` | `pt`). The Settings page keeps the selected language in local state and only persists it when the user clicks **Save changes**; `updateProfileAction` then calls Auth.js `unstable_update` and revalidates the root layout.
+- The web runtime is a dependency-free custom module under `apps/web/src/lib/i18n/`:
+  - `dictionaries/en.ts` is the key source of truth; `pt.ts` is typed as `Record<MessageKey, string>`, so a missing translation fails the typecheck.
+  - Client components call `useI18n()` for `{ locale, t, intlLocale, htmlLang }`; server components call `await getI18n()`. `useI18n()` falls back to English when rendered without a provider, which keeps isolated component tests working.
+  - `t('namespace.key', { name: value })` interpolates `{name}` placeholders. Translation keys use flat namespaced names (`shell.*`, `tasks.*`, `settings.*`).
+- Locale-aware formatting goes through the `intlLocale` value (`en-GB` / `pt-BR`) for dates and numbers. Pure helpers in `components/schedule/format.ts` and `components/tasks/task-utils.ts` accept an optional `locale` and default to English so existing call sites/tests keep working.
+- Server actions and API error surfaces use the session locale via `createTranslator(session?.user.locale ?? 'en')`, so validation and permission failures are shown in the account language.
+- `<html lang>` is set from the session locale in `apps/web/src/app/layout.tsx`. Signed-out auth pages fall back to English because the language is account-scoped.

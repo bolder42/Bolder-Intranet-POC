@@ -129,3 +129,13 @@ describe("deadline countdown", () => {
     expect(isDeadlineOverdue(Date.UTC(2026, 10, 5), today)).toBe(true);
   });
 });
+
+describe("localized schedule formatting", () => {
+  it("renders Portuguese month names and countdowns", () => {
+    expect(formatMonth("2026-11", "pt")).toBe("novembro de 2026");
+    expect(formatDeadlineRemaining(Date.UTC(2026, 10, 6), "2026-11-04", "pt")).toBe(
+      "2 dias restantes",
+    );
+    expect(formatDeadlineRemaining(Date.UTC(2026, 10, 4), "2026-11-04", "pt")).toBe("vence hoje");
+  });
+});

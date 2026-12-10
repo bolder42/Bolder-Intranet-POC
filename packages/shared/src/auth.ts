@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LocaleSchema } from "./locale.js";
 import { RoleSchema } from "./roles.js";
 
 export const LoginSchema = z.object({
@@ -27,6 +28,8 @@ export const UserPublicSchema = z.object({
   role: RoleSchema,
   /** Public profile photo URL; null = the UI shows a monogram instead. */
   image: z.string().nullable(),
+  /** Interface language chosen by the account (persisted). */
+  locale: LocaleSchema,
 });
 export type UserPublic = z.infer<typeof UserPublicSchema>;
 

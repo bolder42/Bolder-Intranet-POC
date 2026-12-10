@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { api, getAuthHeaders } from "@/lib/api";
 import type { ScheduleSaveState } from "@/components/schedule/types";
+import { createTranslator } from "@/lib/i18n/translate";
 
 /** Schedule writes are restricted to the global Tech Lead and Admin roles. */
 function mayWrite(role: string | undefined): boolean {
@@ -34,22 +35,23 @@ export async function saveScheduleItem(
   form: FormData,
 ): Promise<ScheduleSaveState> {
   const session = await auth();
+  const t = createTranslator(session?.user.locale ?? "en");
   if (!session?.user || !mayWrite(session.user.role)) {
-    return { ok: false, error: "You cannot modify the schedule." };
+    return { ok: false, error: t("schedule.errors.cannotModify") };
   }
 
   const { projectId, itemId, title, kind, dueAt, description } = readForm(form);
-  if (!/^\d+$/.test(projectId)) return { ok: false, error: "Invalid project." };
+  if (!/^\d+$/.test(projectId)) return { ok: false, error: t("schedule.errors.invalidProject") };
 
   const base = { title, kind, dueAt };
 
   if (itemId) {
-    if (!/^\d+$/.test(itemId)) return { ok: false, error: "Invalid item." };
+    if (!/^\d+$/.test(itemId)) return { ok: false, error: t("schedule.errors.invalidItem") };
     const parsed = UpdateScheduleItemSchema.safeParse({
       ...base,
       description: description ? description : null,
     });
-    if (!parsed.success) return { ok: false, error: "Check the title, type and date." };
+    if (!parsed.success) return { ok: false, error: t("schedule.errors.checkFields") };
 
     try {
       const headers = await getAuthHeaders();
@@ -58,20 +60,17 @@ export async function saveScheduleItem(
         { headers },
       );
       if (!response.ok) {
-        return {
-          ok: false,
-          error: "Unable to save the item. Check your permissions and try again.",
-        };
+        return { ok: false, error: t("schedule.errors.save") };
       }
     } catch {
-      return { ok: false, error: "Unable to reach the API. Please try again." };
+      return { ok: false, error: t("schedule.errors.api") };
     }
   } else {
     const parsed = CreateScheduleItemSchema.safeParse({
       ...base,
       description: description ? description : undefined,
     });
-    if (!parsed.success) return { ok: false, error: "Check the title, type and date." };
+    if (!parsed.success) return { ok: false, error: t("schedule.errors.checkFields") };
 
     try {
       const headers = await getAuthHeaders();
@@ -80,13 +79,10 @@ export async function saveScheduleItem(
         { headers },
       );
       if (!response.ok) {
-        return {
-          ok: false,
-          error: "Unable to save the item. Check your permissions and try again.",
-        };
+        return { ok: false, error: t("schedule.errors.save") };
       }
     } catch {
-      return { ok: false, error: "Unable to reach the API. Please try again." };
+      return { ok: false, error: t("schedule.errors.api") };
     }
   }
 
@@ -96,11 +92,14 @@ export async function saveScheduleItem(
 
 export async function deleteScheduleItemAction(_previous: string, form: FormData): Promise<string> {
   const session = await auth();
-  if (!session?.user || !mayWrite(session.user.role)) return "You cannot modify the schedule.";
+  const t = createTranslator(session?.user.locale ?? "en");
+  if (!session?.user || !mayWrite(session.user.role))
+    return t("schedule.errors.cannotModify");
 
   const projectId = String(form.get("projectId") ?? "");
   const itemId = String(form.get("itemId") ?? "");
-  if (!/^\d+$/.test(projectId) || !/^\d+$/.test(itemId)) return "Invalid item.";
+  if (!/^\d+$/.test(projectId) || !/^\d+$/.test(itemId))
+    return t("schedule.errors.invalidItem");
 
   try {
     const headers = await getAuthHeaders();
@@ -109,10 +108,10 @@ export async function deleteScheduleItemAction(_previous: string, form: FormData
       { headers },
     );
     if (!response.ok) {
-      return "Unable to delete the item. Check your permissions and try again.";
+      return t("schedule.errors.delete");
     }
   } catch {
-    return "Unable to reach the API. Please try again.";
+    return t("schedule.errors.api");
   }
 
   revalidatePath(schedulePath(projectId));
