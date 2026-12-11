@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@bolder/ui";
 import type { TaskPriority } from "@bolder/shared";
 
-import { Markdown } from "./markdown";
+import { Markdown } from "../markdown";
 import type { BoardMember } from "./task-types";
 import { dueAtToDateInput } from "./task-utils";
 

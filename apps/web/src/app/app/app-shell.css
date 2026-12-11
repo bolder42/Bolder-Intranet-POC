@@ -119,7 +119,7 @@
 }
 .wiki-edit-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 24px;
   padding-top: 20px;
 }
@@ -1067,6 +1067,11 @@
 .project-shell {
   max-width: 840px;
   margin: 0 auto;
+}
+
+.project-shell:has(> .project-content > .kanban),
+.project-shell:has(> .project-content > .wiki-workspace) {
+  max-width: 1240px;
 }
 
 .project-header {

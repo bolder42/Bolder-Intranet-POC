@@ -28,7 +28,8 @@ const pages = [
     id: 1,
     projectId: 42,
     title: "Overview",
-    content: "Read [[References]] and [[Missing]].",
+    content:
+      "Read [[References]] and [[References|the docs]] and [[Missing]] and [[Missing|unknown page]].",
     authorId: 7,
     updatedAt: 1,
   },
@@ -43,6 +44,13 @@ const pages = [
 ];
 
 describe("WikiWorkspace", () => {
+  it("keeps the Markdown editor and preview visible together", () => {
+    render(<WikiWorkspace projectId="42" initialPages={[]} />);
+
+    expect(screen.getByRole("textbox", { name: "Markdown content" })).toBeInTheDocument();
+    expect(screen.getByText("Preview")).toBeInTheDocument();
+  });
+
   it("keeps an empty page blank and shows the page count in the sidebar", () => {
     const { container } = render(
       <WikiWorkspace
@@ -66,8 +74,48 @@ describe("WikiWorkspace", () => {
         .getAllByRole("link", { name: "References" })
         .every((link) => link.getAttribute("href") === "/app/projects/42/wiki?page=2"),
     ).toBe(true);
+    expect(screen.getByRole("link", { name: "the docs" })).toHaveAttribute(
+      "href",
+      "/app/projects/42/wiki?page=2",
+    );
     expect(screen.getByText("Missing")).toHaveClass("wiki-unresolved-link");
     expect(screen.getByText("Missing").closest("a")).toBeNull();
+    expect(screen.getByText("unknown page")).toHaveClass("wiki-unresolved-link");
+    expect(screen.getByText("unknown page").closest("a")).toBeNull();
+  });
+
+  it("renders all six Markdown heading levels, bold, and italics like Tasks", () => {
+    const content = [
+      "# Apollo",
+      "## This is the project",
+      "### Test",
+      "#### Fourth level",
+      "##### Fifth level",
+      "###### Sixth level",
+      "",
+      "**Should** _Try_ __to__",
+    ].join("\n");
+    render(
+      <WikiWorkspace
+        projectId="42"
+        initialPages={[{ ...pages[0]!, content }]}
+        selectedPageId={1}
+      />,
+    );
+
+    for (const [level, name] of [
+      [1, "Apollo"],
+      [2, "This is the project"],
+      [3, "Test"],
+      [4, "Fourth level"],
+      [5, "Fifth level"],
+      [6, "Sixth level"],
+    ] as const) {
+      expect(screen.getByRole("heading", { level, name })).toBeInTheDocument();
+    }
+    expect(screen.getByText("Should").tagName).toBe("STRONG");
+    expect(screen.getByText("Try").tagName).toBe("EM");
+    expect(screen.getByText("to").tagName).toBe("STRONG");
   });
 
   it("shows the page selected by a changed URL parameter", async () => {

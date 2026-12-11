@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Button } from "@bolder/ui";
 
-import { Markdown } from "./markdown";
+import { Markdown } from "../markdown";
 import type { TaskListItem } from "./task-types";
 import { UserAvatar } from "@/components/user/user-avatar";
 import {

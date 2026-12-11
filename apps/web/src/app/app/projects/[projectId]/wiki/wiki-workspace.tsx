@@ -2,43 +2,60 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { ReactNode } from "react";
 import type { WikiPage } from "@bolder/shared";
+import { Markdown } from "@/components/markdown";
 import { createWikiPage, removeWikiPage, updateWikiPage } from "./actions";
 
-function inline(text: string, pages: WikiPage[], projectId: string, keyPrefix: string) {
-  const parts = text.split(
-    /(\[\[[^\]]+\]\]|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|`[^`]+`|\*\*[^*]+\*\*)/g,
-  );
-  return parts.map((part, index) => {
-    const key = `${keyPrefix}-${index}`;
-    const wiki = /^\[\[([^\]]+)\]\]$/.exec(part);
-    if (wiki) {
-      const title = wiki[1]!.trim();
-      const target = pages.find((page) => page.title === title);
-      return target ? (
-        <Link key={key} href={`/app/projects/${projectId}/wiki?page=${target.id}`}>
-          {title}
-        </Link>
-      ) : (
-        <span key={key} className="wiki-unresolved-link" title="Page not found">
-          {title}
-        </span>
-      );
+const WIKI_LINK_PREFIX = "#wiki-page/";
+const WIKI_LINK_PATTERN = /\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]/g;
+
+type WikiMarkdownNode = {
+  type: string;
+  value?: string;
+  url?: string;
+  children?: WikiMarkdownNode[];
+};
+
+function remarkWikiLinks() {
+  return (tree: unknown) => {
+    function visit(node: WikiMarkdownNode) {
+      if (!node.children) return;
+      const children: WikiMarkdownNode[] = [];
+
+      for (const child of node.children) {
+        if (child.type !== "text" || typeof child.value !== "string") {
+          // Avoid producing invalid nested anchors inside a normal Markdown link.
+          if (child.type !== "link") visit(child);
+          children.push(child);
+          continue;
+        }
+
+        let cursor = 0;
+        WIKI_LINK_PATTERN.lastIndex = 0;
+        for (const match of child.value.matchAll(WIKI_LINK_PATTERN)) {
+          const start = match.index;
+          const title = match[1]?.trim() ?? "";
+          if (!title) continue;
+          if (start > cursor)
+            children.push({ type: "text", value: child.value.slice(cursor, start) });
+          const label = match[2]?.trim() || title;
+          children.push({
+            type: "link",
+            url: `${WIKI_LINK_PREFIX}${encodeURIComponent(title)}`,
+            children: [{ type: "text", value: label }],
+          });
+          cursor = start + match[0].length;
+        }
+        if (cursor === 0) children.push(child);
+        else if (cursor < child.value.length)
+          children.push({ type: "text", value: child.value.slice(cursor) });
+      }
+
+      node.children = children;
     }
-    const markdownLink = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
-    if (markdownLink)
-      return (
-        <a key={key} href={markdownLink[2]} target="_blank" rel="noreferrer">
-          {markdownLink[1]}
-        </a>
-      );
-    if (part.startsWith("**") && part.endsWith("**"))
-      return <strong key={key}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("`") && part.endsWith("`"))
-      return <code key={key}>{part.slice(1, -1)}</code>;
-    return part;
-  });
+
+    visit(tree as WikiMarkdownNode);
+  };
 }
 
 function MarkdownPreview({
@@ -52,102 +69,40 @@ function MarkdownPreview({
   projectId: string;
   showEmptyHint?: boolean;
 }) {
-  const blocks: ReactNode[] = [];
-  const lines = content.split("\n");
-  let paragraph: string[] = [];
-  let list: string[] = [];
-  let code: string[] | null = null;
-  const flushParagraph = () => {
-    if (paragraph.length)
-      blocks.push(
-        <p key={`p-${blocks.length}`}>
-          {inline(paragraph.join(" "), pages, projectId, `p-${blocks.length}`)}
-        </p>,
-      );
-    paragraph = [];
-  };
-  const flushList = () => {
-    if (list.length)
-      blocks.push(
-        <ul key={`ul-${blocks.length}`}>
-          {list.map((item, index) => (
-            <li key={index}>{inline(item, pages, projectId, `li-${blocks.length}-${index}`)}</li>
-          ))}
-        </ul>,
-      );
-    list = [];
-  };
-  for (const [index, line] of lines.entries()) {
-    if (line.startsWith("```")) {
-      flushParagraph();
-      flushList();
-      if (code === null) code = [];
-      else {
-        blocks.push(
-          <pre key={`code-${index}`}>
-            <code>{code.join("\n")}</code>
-          </pre>,
-        );
-        code = null;
-      }
-      continue;
-    }
-    if (code) {
-      code.push(line);
-      continue;
-    }
-    if (!line.trim()) {
-      flushParagraph();
-      flushList();
-      continue;
-    }
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
-    if (heading) {
-      flushParagraph();
-      flushList();
-      const children = inline(heading[2]!, pages, projectId, `h-${index}`);
-      const level = heading[1]!.length;
-      blocks.push(
-        level === 1 ? (
-          <h1 key={index}>{children}</h1>
-        ) : level === 2 ? (
-          <h2 key={index}>{children}</h2>
-        ) : (
-          <h3 key={index}>{children}</h3>
-        ),
-      );
-    } else if (/^[-*]\s+/.test(line)) {
-      flushParagraph();
-      list.push(line.replace(/^[-*]\s+/, ""));
-    } else if (line.startsWith("> ")) {
-      flushParagraph();
-      flushList();
-      blocks.push(
-        <blockquote key={index}>
-          {inline(line.slice(2), pages, projectId, `q-${index}`)}
-        </blockquote>,
-      );
-    } else {
-      flushList();
-      paragraph.push(line);
-    }
-  }
-  flushParagraph();
-  flushList();
-  if (code)
-    blocks.push(
-      <pre key="code-end">
-        <code>{code.join("\n")}</code>
-      </pre>,
+  if (!content.trim())
+    return (
+      <div className="markdown-body wiki-markdown">
+        {showEmptyHint ? <p className="wiki-empty-preview">Nothing to preview yet.</p> : null}
+      </div>
     );
+
   return (
-    <div className="wiki-markdown">
-      {blocks.length ? (
-        blocks
-      ) : showEmptyHint ? (
-        <p className="wiki-empty-preview">Nothing to preview yet.</p>
-      ) : null}
-    </div>
+    <Markdown
+      className="wiki-markdown"
+      remarkPlugins={[remarkWikiLinks]}
+      components={{
+        a: ({ href, children, node: _node, ...props }) => {
+          if (href?.startsWith(WIKI_LINK_PREFIX)) {
+            const title = decodeURIComponent(href.slice(WIKI_LINK_PREFIX.length));
+            const target = pages.find((page) => page.title === title);
+            return target ? (
+              <Link href={`/app/projects/${projectId}/wiki?page=${target.id}`}>{children}</Link>
+            ) : (
+              <span className="wiki-unresolved-link" title="Page not found">
+                {children}
+              </span>
+            );
+          }
+          return (
+            <a {...props} href={href} target="_blank" rel="noreferrer noopener">
+              {children}
+            </a>
+          );
+        },
+      }}
+    >
+      {content}
+    </Markdown>
   );
 }
 
@@ -434,14 +389,23 @@ export function WikiWorkspace({
                       <dt>Title</dt>
                       <dd>
                         <code># Project overview</code>
-                        <span>Start with #, ##, or ### for heading levels.</span>
+                        <span>
+                          Use one to six # characters; more characters create smaller headings.
+                        </span>
                       </dd>
                     </div>
                     <div>
                       <dt>Bold</dt>
                       <dd>
                         <code>**important text**</code>
-                        <span>Surround text with two asterisks.</span>
+                        <span>Use ** or __ around text to make it bold.</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Italic</dt>
+                      <dd>
+                        <code>_emphasized text_</code>
+                        <span>Use _ or * around text to make it italic.</span>
                       </dd>
                     </div>
                     <div>
@@ -456,6 +420,8 @@ export function WikiWorkspace({
                       <dd>
                         <code>[[Architecture]]</code>
                         <span>Links to a page with that exact title in this project.</span>
+                        <code>[[Architecture|project notes]]</code>
+                        <span>Text after the | becomes the visible link label.</span>
                       </dd>
                     </div>
                     <div>
