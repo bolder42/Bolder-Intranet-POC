@@ -1,7 +1,3 @@
-import { getDb, scopedByProject, scheduleItems } from "@bolder/db";
-
-export const scheduleRepo = {
-  list(projectId: number) {
 import { asc, eq } from "drizzle-orm";
 import { getDb, scheduleItems, scopedByProject, type NewScheduleItem } from "@bolder/db";
 
@@ -17,8 +13,6 @@ export const scheduleRepo = {
       .select()
       .from(scheduleItems)
       .where(scopedByProject(scheduleItems, projectId))
-      .all();
-  },
       .orderBy(asc(scheduleItems.dueAt))
       .all();
   },
