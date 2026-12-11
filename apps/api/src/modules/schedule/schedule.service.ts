@@ -22,14 +22,9 @@ function ensureItem(projectId: number, itemId: number) {
   return item;
 }
 
-export function listScheduleItems(ctx: AuthContext, projectId: number) {
-  requireProjectAccess(ctx, projectId);
-  return scheduleRepo.list(projectId);
-}
-
 export function listItems(ctx: AuthContext, projectId: number) {
   requireProjectMember(ctx, projectId);
-  return scheduleRepo.list(projectId);
+  return scheduleRepo.listByProject(projectId);
 }
 
 export function createItem(ctx: AuthContext, projectId: number, input: CreateScheduleItemInput) {

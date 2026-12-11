@@ -1,7 +1,7 @@
 import { requireGlobalRole, type AuthContext } from "@bolder/auth";
 import { HomeSummarySchema, type HomeSummary } from "@bolder/shared";
 import { listWikiPages } from "../wiki/wiki.service.js";
-import { listScheduleItems } from "../schedule/schedule.service.js";
+import { listItems } from "../schedule/schedule.service.js";
 import { listProjects } from "../projects/projects.service.js";
 import { listTasks } from "../tasks/tasks.service.js";
 import { HomePerformanceSchema, type HomePerformance } from "@bolder/shared";
@@ -28,7 +28,7 @@ export function getHomeSummary(ctx: AuthContext): HomeSummary {
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, RECENT_WIKI_LIMIT),
     upcomingDeadlines: projects
-      .flatMap((project) => listScheduleItems(ctx, project.id))
+      .flatMap((project) => listItems(ctx, project.id))
       .filter((item) => item.dueAt >= now)
       .sort((a, b) => a.dueAt - b.dueAt)
       .slice(0, UPCOMING_DEADLINE_LIMIT),
